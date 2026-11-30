@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -22,6 +22,7 @@
 #include "accessibility/acTextDefine.h"
 #include "keydefine.h"
 #include "utils/eventlogutils.h"
+#include "utils/windowcoordinatemapper.h"
 #ifdef KF5_WAYLAND_FLAGE_ON
 #include "../3rdparty/displayjack/wayland_client.h"
 #endif
@@ -584,16 +585,36 @@ QVector<ClientManagement::WindowState> MainWindow::getAllWindowStates()
             qWarning() << "The current number of Windows is 0! wayland window not found!";
             return vWindowStates;
         }
+        qreal coordinateScale = 1;
+        const QList<QScreen *> screens = qApp->screens();
+        if (screens.size() == 1) {
+            const QScreen *screen = screens.first();
+            for (int i = 0; i < nCount; ++i) {
+                const WindowState &state = pStates[i];
+                const QString executable = QFileInfo(QStringLiteral("/proc/%1/exe").arg(state.pid)).canonicalFilePath();
+                if (state.isMinimized || QFileInfo(executable).fileName() != QStringLiteral("dde-desktop"))
+                    continue;
+                const qreal scale = WindowCoordinateMapper::physicalScale(
+                            QRect(state.geometry.x, state.geometry.y, state.geometry.width, state.geometry.height),
+                            screen->geometry(), screen->devicePixelRatio());
+                if (scale > 0) {
+                    coordinateScale = scale;
+                    break;
+                }
+            }
+        }
         for (int i = 0; i < nCount; i++) {
             WindowState *p = &pStates[i];
             ClientManagement::WindowState windowState;
             windowState.pid = p->pid;
             windowState.windowId = p->windowId;
             memcpy(windowState.resourceName, p->resourceName, sizeof(p->resourceName));
-            windowState.geometry.x = p->geometry.x;
-            windowState.geometry.y = p->geometry.y;
-            windowState.geometry.width = p->geometry.width;
-            windowState.geometry.height = p->geometry.height;
+            const QRect rect = WindowCoordinateMapper::toLogical(
+                        QRect(p->geometry.x, p->geometry.y, p->geometry.width, p->geometry.height), coordinateScale);
+            windowState.geometry.x = rect.x();
+            windowState.geometry.y = rect.y();
+            windowState.geometry.width = rect.width();
+            windowState.geometry.height = rect.height();
             windowState.isMinimized = p->isMinimized;
             windowState.isFullScreen = p->isFullScreen;
             windowState.isActive = p->isActive;
