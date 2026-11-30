@@ -216,14 +216,22 @@ PIN_DIR="$HERE/ut_pin_screenshots/build-ut"
 SESSION_DIR="$HERE/ut_screenshot_session/build-ut"
 
 # ---- 收集 ssr 主程序覆盖率 ----
-lcov --capture --initial -d "$SSR_DIR" -o "$OUT/ssr_base.info" 2>/dev/null \
+# lcov 2.x 在 capture/extract/remove/merge 阶段会对 gcov 计数器行号与源码
+# 不一致(inconsistent/mismatch)直接报错退出，导致覆盖率静默丢失(错误被
+# 2>/dev/null 吞掉时尤甚)；lcov 1.x 不支持 --ignore-errors 选项。
+# 因此仅 lcov >= 2 时追加忽略参数，lcov 1.x 保持原有行为不变。
+LCOV_IGN=""
+if lcov --version 2>/dev/null | grep -qE 'lcov-[2-9]'; then
+    LCOV_IGN="--ignore-errors inconsistent,mismatch"
+fi
+lcov $LCOV_IGN --capture --initial -d "$SSR_DIR" -o "$OUT/ssr_base.info" 2>/dev/null \
     || echo "[WARN] 未能生成 ssr 零覆盖基线。"
-lcov --capture -d "$SSR_DIR" -o "$OUT/ssr_rt.info" 2>/dev/null \
+lcov $LCOV_IGN --capture -d "$SSR_DIR" -o "$OUT/ssr_rt.info" 2>/dev/null \
     || echo "[WARN] 未能捕获 ssr 运行时覆盖率。"
 
 # ssr 真实 = 基线(0) + 运行时(真实)
 if [ -f "$OUT/ssr_base.info" ] && [ -f "$OUT/ssr_rt.info" ]; then
-    lcov --add-tracefile "$OUT/ssr_base.info" --add-tracefile "$OUT/ssr_rt.info" -o "$OUT/ssr_real.info" 2>/dev/null
+    lcov $LCOV_IGN --add-tracefile "$OUT/ssr_base.info" --add-tracefile "$OUT/ssr_rt.info" -o "$OUT/ssr_real.info" 2>/dev/null
 elif [ -f "$OUT/ssr_rt.info" ]; then
     cp "$OUT/ssr_rt.info" "$OUT/ssr_real.info"
 elif [ -f "$OUT/ssr_base.info" ]; then
@@ -234,11 +242,11 @@ fi
 if [ -f "$RT_DIR/coverage.info" ]; then
     cp "$RT_DIR/coverage.info" "$OUT/rt.info"
 else
-    lcov --capture -d "$RT_DIR" -o "$OUT/rt.info" 2>/dev/null || true
+    lcov $LCOV_IGN --capture -d "$RT_DIR" -o "$OUT/rt.info" 2>/dev/null || true
 fi
-lcov --capture --initial -d "$RT_DIR" -o "$OUT/rt_base.info" 2>/dev/null || true
+lcov $LCOV_IGN --capture --initial -d "$RT_DIR" -o "$OUT/rt_base.info" 2>/dev/null || true
 if [ -f "$OUT/rt_base.info" ] && [ -f "$OUT/rt.info" ]; then
-    lcov --add-tracefile "$OUT/rt_base.info" --add-tracefile "$OUT/rt.info" -o "$OUT/rt_real.info" 2>/dev/null
+    lcov $LCOV_IGN --add-tracefile "$OUT/rt_base.info" --add-tracefile "$OUT/rt.info" -o "$OUT/rt_real.info" 2>/dev/null
 elif [ -f "$OUT/rt.info" ]; then
     cp "$OUT/rt.info" "$OUT/rt_real.info"
 fi
@@ -247,9 +255,9 @@ fi
 if [ -f "$SS_DIR/ut_shot_start_coverage.info" ]; then
     cp "$SS_DIR/ut_shot_start_coverage.info" "$OUT/shot_start.info"
 fi
-lcov --capture --initial -d "$SS_DIR" -o "$OUT/shot_start_base.info" 2>/dev/null || true
+lcov $LCOV_IGN --capture --initial -d "$SS_DIR" -o "$OUT/shot_start_base.info" 2>/dev/null || true
 if [ -f "$OUT/shot_start_base.info" ] && [ -f "$OUT/shot_start.info" ]; then
-    lcov --add-tracefile "$OUT/shot_start_base.info" --add-tracefile "$OUT/shot_start.info" -o "$OUT/shot_start_real.info" 2>/dev/null
+    lcov $LCOV_IGN --add-tracefile "$OUT/shot_start_base.info" --add-tracefile "$OUT/shot_start.info" -o "$OUT/shot_start_real.info" 2>/dev/null
 elif [ -f "$OUT/shot_start.info" ]; then
     cp "$OUT/shot_start.info" "$OUT/shot_start_real.info"
 fi
@@ -258,9 +266,9 @@ fi
 if [ -f "$SSR_DOCK_DIR/ut_shot_start_record_coverage.info" ]; then
     cp "$SSR_DOCK_DIR/ut_shot_start_record_coverage.info" "$OUT/shot_start_record.info"
 fi
-lcov --capture --initial -d "$SSR_DOCK_DIR" -o "$OUT/shot_start_record_base.info" 2>/dev/null || true
+lcov $LCOV_IGN --capture --initial -d "$SSR_DOCK_DIR" -o "$OUT/shot_start_record_base.info" 2>/dev/null || true
 if [ -f "$OUT/shot_start_record_base.info" ] && [ -f "$OUT/shot_start_record.info" ]; then
-    lcov --add-tracefile "$OUT/shot_start_record_base.info" --add-tracefile "$OUT/shot_start_record.info" -o "$OUT/shot_start_record_real.info" 2>/dev/null
+    lcov $LCOV_IGN --add-tracefile "$OUT/shot_start_record_base.info" --add-tracefile "$OUT/shot_start_record.info" -o "$OUT/shot_start_record_real.info" 2>/dev/null
 elif [ -f "$OUT/shot_start_record.info" ]; then
     cp "$OUT/shot_start_record.info" "$OUT/shot_start_record_real.info"
 fi
@@ -269,9 +277,9 @@ fi
 if [ -f "$PIN_DIR/ut_pin_screenshots_coverage.info" ]; then
     cp "$PIN_DIR/ut_pin_screenshots_coverage.info" "$OUT/pin_screenshots.info"
 fi
-lcov --capture --initial -d "$PIN_DIR" -o "$OUT/pin_screenshots_base.info" 2>/dev/null || true
+lcov $LCOV_IGN --capture --initial -d "$PIN_DIR" -o "$OUT/pin_screenshots_base.info" 2>/dev/null || true
 if [ -f "$OUT/pin_screenshots_base.info" ] && [ -f "$OUT/pin_screenshots.info" ]; then
-    lcov --add-tracefile "$OUT/pin_screenshots_base.info" --add-tracefile "$OUT/pin_screenshots.info" -o "$OUT/pin_screenshots_real.info" 2>/dev/null
+    lcov $LCOV_IGN --add-tracefile "$OUT/pin_screenshots_base.info" --add-tracefile "$OUT/pin_screenshots.info" -o "$OUT/pin_screenshots_real.info" 2>/dev/null
 elif [ -f "$OUT/pin_screenshots.info" ]; then
     cp "$OUT/pin_screenshots.info" "$OUT/pin_screenshots_real.info"
 fi
@@ -280,9 +288,9 @@ fi
 if [ -f "$SESSION_DIR/ut_screenshot_session_coverage.info" ]; then
     cp "$SESSION_DIR/ut_screenshot_session_coverage.info" "$OUT/screenshot_session.info"
 fi
-lcov --capture --initial -d "$SESSION_DIR" -o "$OUT/screenshot_session_base.info" 2>/dev/null || true
+lcov $LCOV_IGN --capture --initial -d "$SESSION_DIR" -o "$OUT/screenshot_session_base.info" 2>/dev/null || true
 if [ -f "$OUT/screenshot_session_base.info" ] && [ -f "$OUT/screenshot_session.info" ]; then
-    lcov --add-tracefile "$OUT/screenshot_session_base.info" \
+    lcov $LCOV_IGN --add-tracefile "$OUT/screenshot_session_base.info" \
         --add-tracefile "$OUT/screenshot_session.info" \
         -o "$OUT/screenshot_session_real.info" 2>/dev/null
 elif [ -f "$OUT/screenshot_session.info" ]; then
@@ -302,10 +310,10 @@ if [ ${#ALL_ARGS[@]} -eq 0 ]; then
     exit 1
 fi
 
-lcov "${ALL_ARGS[@]}" -o "$OUT/coverage-merged.info" 2>/dev/null
+lcov $LCOV_IGN "${ALL_ARGS[@]}" -o "$OUT/coverage-merged.info" 2>/dev/null
 
 # 只保留 src/ + dde-dock-plugins/ + pin_screenshots/ 下源码（剔除 3rdparty/build 产物）
-lcov --extract "$OUT/coverage-merged.info" \
+lcov $LCOV_IGN --extract "$OUT/coverage-merged.info" \
     '*/src/*' '*/dde-dock-plugins/*' '*/pin_screenshots/*' \
     -o "$OUT/coverage.info"
 
@@ -313,7 +321,7 @@ lcov --extract "$OUT/coverage-merged.info" \
 # capture.cpp(Treeland 协议胶水)依赖真实 Wayland 合成器绑定，无头单测环境
 # 结构上无法覆盖(QWaylandClientExtension 构造/方法会 SEGV)。这些代码不计入
 # 单测覆盖率分母，使指标反映真正可单测的代码。
-lcov --remove "$OUT/coverage.info" \
+lcov $LCOV_IGN --remove "$OUT/coverage.info" \
     '*/src/protocols/*' \
     '*/src/qwayland-*' \
     '*/src/capture.cpp' \
@@ -346,11 +354,11 @@ lcov --remove "$OUT/coverage.info" \
     -o "$OUT/coverage.info"
 
 # 生成统一 HTML 报告（与 deepin-image-viewer 风格一致：单入口）
-genhtml -o "$OUT/html" "$OUT/coverage.info"
+genhtml $LCOV_IGN -o "$OUT/html" "$OUT/coverage.info"
 mv "$OUT/html/index.html" "$OUT/html/cov_deepin-screen-recorder.html"
 
 echo "================ 覆盖率汇总 ================================"
-lcov --summary "$OUT/coverage.info"
+lcov $LCOV_IGN --summary "$OUT/coverage.info"
 echo "（已剔除：protocols/、qwayland-*、capture.cpp、*-protocol.*、main.cpp、waylandrecord/、screenshot/、ext-image-capture/、gstrecord/、record_process.cpp、camera/、硬件音频/抓屏/事件监听、OS/UI 胶水实现——需真实 Wayland 合成器/X11/摄像头/音频设备，无法单测）"
 echo "HTML 报告：$OUT/html/cov_deepin-screen-recorder.html"
 

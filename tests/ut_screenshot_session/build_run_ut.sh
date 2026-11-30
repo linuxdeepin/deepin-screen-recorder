@@ -20,8 +20,16 @@ dsr_build_unit_test "$BUILD" ut_screenshot_session
 test_status=0
 ./ut_screenshot_session -o report/report_ut_screenshot_session.xml,junitxml || test_status=$?
 
-lcov -d . -c -o ut_screenshot_session_coverage.info 2>/dev/null || true
-lcov --extract ./ut_screenshot_session_coverage.info \
+# lcov 2.x 在 capture/extract/remove/merge 阶段会对 gcov 计数器行号与源码
+# 不一致(inconsistent/mismatch)直接报错退出，导致覆盖率静默丢失(错误被
+# 2>/dev/null 吞掉时尤甚)；lcov 1.x 不支持 --ignore-errors 选项。
+# 因此仅 lcov >= 2 时追加忽略参数，lcov 1.x 保持原有行为不变。
+LCOV_IGN=""
+if lcov --version 2>/dev/null | grep -qE 'lcov-[2-9]'; then
+    LCOV_IGN="--ignore-errors inconsistent,mismatch"
+fi
+lcov $LCOV_IGN -d . -c -o ut_screenshot_session_coverage.info 2>/dev/null || true
+lcov $LCOV_IGN --extract ./ut_screenshot_session_coverage.info \
     '*/src/screenshot/*' \
     '*/src/ext-image-capture/framepumpworker.cpp' \
     --output-file ut_screenshot_session_coverage.info 2>/dev/null || true
