@@ -150,17 +150,25 @@ print(f"[INFO] 合并 ssr 报告：{total} 用例，{total_fail} 失败，{total
 PYEOF
 [ "$?" -eq 0 ] || test_status=1
 
-lcov -d $build_dir -c -o $build_dir/coverage.info
+# lcov 2.x 在 capture/extract/remove/merge 阶段会对 gcov 计数器行号与源码
+# 不一致(inconsistent/mismatch)直接报错退出，导致覆盖率静默丢失(错误被
+# 2>/dev/null 吞掉时尤甚)；lcov 1.x 不支持 --ignore-errors 选项。
+# 因此仅 lcov >= 2 时追加忽略参数，lcov 1.x 保持原有行为不变。
+LCOV_IGN=""
+if lcov --version 2>/dev/null | grep -qE 'lcov-[2-9]'; then
+    LCOV_IGN="--ignore-errors inconsistent,mismatch"
+fi
+lcov $LCOV_IGN -d $build_dir -c -o $build_dir/coverage.info
 
-lcov --extract $build_dir/coverage.info $extract_info --output-file  $build_dir/coverage.info
-lcov --remove $build_dir/coverage.info $remove_info --output-file $build_dir/coverage.info
+lcov $LCOV_IGN --extract $build_dir/coverage.info $extract_info --output-file  $build_dir/coverage.info
+lcov $LCOV_IGN --remove $build_dir/coverage.info $remove_info --output-file $build_dir/coverage.info
 # 原先的硬件/Wayland 源码排除规则（protocols/qwayland/capture/ext-image-capture/
 # gstrecord/record_process/camera/screengrabber/voicevolumewatcher/audioutils/
 # proxyaudioport/camerawatcher/event_monitor 等整文件排除）已全部移除。
 # 现在覆盖率统计覆盖 src/ 下全部源码，不再过滤任何生产源码文件，
 # 以真实反映函数覆盖率，驱动补全单测达成 100% 函数覆盖目标。
 
-genhtml -o $result_coverage_dir $build_dir/coverage.info
+genhtml $LCOV_IGN -o $result_coverage_dir $build_dir/coverage.info
 
 cp $build_dir/report/report_ut_screen_shot_recorder.xml ../../../build-ut/report/report_ut_screen_shot_recorder.xml
 cp $build_dir/html/index.html ../../../build-ut/html/cov_ut_screen_shot_recorder.html
