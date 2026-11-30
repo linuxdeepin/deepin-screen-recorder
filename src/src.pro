@@ -137,6 +137,7 @@ HEADERS += main_window.h \
     utils/saveutils.h \
     utils/shapesutils.h \
     utils/eventlogutils.h \
+    utils/windowcoordinatemapper.h \
     widgets/zoomIndicator.h \
     widgets/zoomIndicatorGL.h \
     widgets/textedit.h \
