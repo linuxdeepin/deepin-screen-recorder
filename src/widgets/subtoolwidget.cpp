@@ -2101,6 +2101,8 @@ int SubToolWidget::getFuncSubToolX(QString &shape)
             x = m_textButton->x();
         } else if (shape == "sequence") {
             x = m_sequenceButton->x();
+        } else if (shape == "effect") {
+            x = m_mosaicButton->x();
         } else if (shape == "aiassistant") {
             // 根据当前模式选择对应的 AI 按钮（普通/滚动）
             if (currentWidget() == m_scrollSubTool && m_aiAssistantScrollButton) {

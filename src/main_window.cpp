@@ -3692,13 +3692,7 @@ void MainWindow::updateSideBarPos()
         }
     }
 
-    // 当前选择的形状是模糊或者文本时，二级工具栏应与一级工具栏右对齐
-    if (m_currentToolShape == "effect") {
-        sidebarPoint.setX(m_toolBar->x() + m_toolBar->width() - m_sideBar->getSideBarWidth("effect"));
-    } /*else if (m_currentToolShape == "text") {
-        sidebarPoint.setX(m_toolBar->x() + m_toolBar->width() - m_sideBar->getSideBarWidth("text"));
-    }*/
-    else if (m_currentToolShape == "rectangle" || m_currentToolShape == "oval" || m_currentToolShape == "gio") {
+    if (m_currentToolShape == "rectangle" || m_currentToolShape == "oval" || m_currentToolShape == "gio") {
         // 几何图形工具(包括矩形和椭圆)都使用 gioButton 的位置
         QString gioShape = "gio";
         int buttonX = m_toolBar->getFuncSubToolX(gioShape);
@@ -3721,6 +3715,7 @@ void MainWindow::updateSideBarPos()
         finalLeft = std::max(0, std::min(finalLeft, m_backgroundRect.width() - aiPanelWidth));
         sidebarPoint.setX(finalLeft);
     } else {
+        // 二级工具栏跟随当前功能按钮定位，避免一级工具栏新增按钮后位置漂移。
         int buttonX = m_toolBar->getFuncSubToolX(m_currentToolShape);
         if (buttonX > -1) {
             sidebarPoint.setX(m_toolBar->x() + buttonX);
