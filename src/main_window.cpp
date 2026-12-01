@@ -561,6 +561,11 @@ void MainWindow::initAttributes()
         // 选区右上角的圆角 / 尺寸比例工具组
         m_roundedCornerWidget = new RoundedCornerWidget(this);
         m_roundedCornerWidget->hide();
+        // RoundedCornerWidget 会从配置恢复半径，但 syncFromConfig() 内 slider
+        // 的值与 m_radius 相同时不会再发 radiusChanged。这里必须把“上次实际
+        // 绘制的半径”同步到控件值，否则首次把已保存的大半径调小时，局部
+        // 重绘区域只按 0→新半径计算，旧圆角会残留成扇形。
+        m_radiusPreviewRadius = m_roundedCornerWidget->radius();
         connect(m_roundedCornerWidget, &RoundedCornerWidget::radiusChanged, this, [this](int radius) {
             // 圆角实时预览只影响选区四个角，按角区域局部重绘即可。
             // 直接 update() 会整屏重绘（背景位图 + 蒙层），拖动滑块时会明显卡顿。
@@ -5550,6 +5555,9 @@ void MainWindow::paintEvent(QPaintEvent *event)
             painter.setClipRegion(QRegion(backgroundRect));
             painter.drawPath(outside);
             painter.restore();
+            // 记录本次真正画到后备存储里的半径。即使半径由配置恢复、没有
+            // 经过 radiusChanged，下一次局部重绘也能覆盖旧半径影响的范围。
+            m_radiusPreviewRadius = m_roundedCornerWidget->radius();
         }
 
         // Draw drag pint.

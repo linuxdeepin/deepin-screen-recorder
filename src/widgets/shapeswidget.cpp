@@ -332,13 +332,17 @@ void ShapesWidget::setCurrentShape(QString shapeType)
         m_currentShape = Toolshape();
         m_pos1 = QPointF(0, 0);
         m_pos2 = QPointF(0, 0);
-        clearSelected();
+        clearSelectedState(false);
         setAllTextEditReadOnly();
         m_editing = false;
         if (m_sequencePreview) {
             m_sequencePreview->hide();
             hideSequenceLimitTips();
         }
+        // 鼠标仍在工具栏上时不能抢走 ToolButton 的箭头光标。只有指针已经
+        // 位于标注画布内时，才立即应用“无工具”的普通箭头。
+        if (underMouse())
+            updateCursorShape();
         update();
         return;
     }
@@ -357,11 +361,16 @@ void ShapesWidget::setCurrentShape(QString shapeType)
         if (m_sequencePreview) {
             updateSequencePreview(mapFromGlobal(QCursor::pos()));
         }
-        updateCursorShape();
     } else if (m_sequencePreview) {
         m_sequencePreview->hide();
         hideSequenceLimitTips();
     }
+
+    // 文本和序列号此前会在这里直接刷新全局 override cursor，导致鼠标还在
+    // 工具栏按钮上时光标就提前变化。工具切换只更新状态；若鼠标已经进入
+    // 标注画布则立即应用光标，否则等 enterEvent/mouseMoveEvent 再更新。
+    if (underMouse())
+        updateCursorShape();
 }
 
 void ShapesWidget::setEffectSourceImage(const QImage &image)
@@ -380,13 +389,18 @@ void ShapesWidget::resetForTextToolSwitch()
     // 工具栏同步“已选中文字”也会切到 text；此时必须保留文字选中态，
     // 否则紧接着的拖拽会被中断。
     if (!isTreeLandMode() || m_selectedShape.type != "text")
-        clearSelected();
+        clearSelectedState(false);
     m_isRotated = false;
     m_isResize = false;
     m_clickedKey = Unknow;
 }
 
 void ShapesWidget::clearSelected()
+{
+    clearSelectedState(true);
+}
+
+void ShapesWidget::clearSelectedState(bool refreshCursor)
 {
     qCDebug(dsrApp) << "Clearing selected shape";
 
@@ -410,7 +424,8 @@ void ShapesWidget::clearSelected()
     m_selectedOrder = -1;
     m_selectedShape.points.clear();
     m_hoveredShape.points.clear();
-    updateCursorShape();
+    if (refreshCursor)
+        updateCursorShape();
 }
 
 void ShapesWidget::setAllTextEditReadOnly()
@@ -3393,6 +3408,10 @@ void ShapesWidget::enterEvent(QEvent *e)
             setCursorValue = BaseUtils::setCursorShape("pen", 0);
         }
         applyOverrideCursor(setCursorValue);
+    } else if (m_currentType == "sequence") {
+        // BaseUtils::setCursorShape() has no sequence mapping and returns an
+        // empty cursor. Keep the canvas cursor consistent with updateCursorShape().
+        applyOverrideCursor(Qt::CrossCursor);
     } else {
         applyOverrideCursor(BaseUtils::setCursorShape(m_currentType));
     }

@@ -356,6 +356,9 @@ protected:
     void tapTriggered(QTapGesture *tap);
 
 private:
+    // refreshCursor=false 用于工具切换：此时鼠标通常仍停在工具栏按钮上，
+    // 光标应由工具栏继续保持为箭头，等进入标注画布后再由 enterEvent 更新。
+    void clearSelectedState(bool refreshCursor);
     void resetForTextToolSwitch();
     void clampSelectedShapeToCanvas();
     void paintInProgressShape(QPainter &painter) const;
