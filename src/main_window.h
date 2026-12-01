@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -281,6 +281,7 @@ public:
      */
     void initMainWindow();
     void initAttributes();
+    void showScreenshotOverlay();
     void initResource();
     void initScreenShot();
     void initScreenRecorder();
@@ -1118,6 +1119,10 @@ private:
       */
     std::string m_tempPath;
 #endif
+    bool m_windowCoordinatesAreLogical = false;
+    bool m_windowBackgroundAligned = false;
+    bool m_waitingForWindowBackground = false;
+    bool m_windowBackgroundFallback = false;
     bool m_isFullScreenShot = false;
     bool m_isScreenVertical = false; // 判断多屏是否纵向布局
     bool m_isLockedState = false;

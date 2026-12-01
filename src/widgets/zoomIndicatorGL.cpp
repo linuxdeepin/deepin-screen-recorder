@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -43,8 +43,12 @@ void ZoomIndicatorGL::paintGL()
 {
 //    using namespace utils;
     QPoint centerPos =  this->cursor().pos();
-    centerPos = QPoint(std::max(centerPos.x() - this->window()->x(), 0),
-                       std::max(centerPos.y() - this->window()->y(), 0));
+    if (window()->property("_dsr_local_background").toBool()) {
+        centerPos = window()->mapFromGlobal(centerPos);
+    } else {
+        centerPos = QPoint(std::max(centerPos.x() - this->window()->x(), 0),
+                           std::max(centerPos.y() - this->window()->y(), 0));
+    }
 
     QPainter painter(this);
     const QPixmap &fullscreenImgFile = TempFile::instance()->getFullscreenPixmap();

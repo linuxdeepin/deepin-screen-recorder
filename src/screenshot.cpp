@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -29,7 +29,7 @@ void Screenshot::startScreenshot()
     m_window.initResource();
     m_window.initLaunchMode(m_launchMode);
     if (Utils::isWaylandMode){
-        m_window.showNormal();
+        m_window.showScreenshotOverlay();
     }else {
         m_window.showFullScreen();
     }
