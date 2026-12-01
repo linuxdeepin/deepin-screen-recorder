@@ -17,6 +17,8 @@
 #include <QPixmap>
 #include <QStringList>
 #include <QTemporaryDir>
+#include <QTextCharFormat>
+#include <QTextCursor>
 #include <QWheelEvent>
 #include <QRandomGenerator>
 
@@ -1411,4 +1413,50 @@ TEST_F(ShapesWidgetExtendedCovTest, textPropertyAndEffectSourceBranches)
     image.fill(Qt::transparent);
     QPainter painter(&image);
     EXPECT_NO_FATAL_FAILURE(m_widget->paintContent(painter));
+}
+
+TEST_F(ShapesWidgetExtendedCovTest, x11SelectedTextFontSizeUpdatesEditorFormat)
+{
+    m_widget->setInteractionPlatform(ShapesWidget::InteractionPlatform::X11);
+    Toolshape textShape = makeCovShape(QStringLiteral("text"), QRectF(20, 20, 120, 60));
+    textShape.index = 92;
+    textShape.text = QStringLiteral("fontsize test");
+    textShape.fontSize = 12;
+    access_private_field::ShapesWidgetCovAliasm_shapes(*m_widget) = {textShape};
+    access_private_field::ShapesWidgetCovAliasm_selectedShape(*m_widget) = textShape;
+    access_private_field::ShapesWidgetCovAliasm_selectedIndex(*m_widget) = textShape.index;
+    access_private_field::ShapesWidgetCovAliasm_selectedOrder(*m_widget) = 0;
+    access_private_field::ShapesWidgetCovAliasm_currentType(*m_widget) =
+            QStringLiteral("text");
+
+    auto *edit = new TextEdit(textShape.index, m_widget);
+    edit->setPlainText(textShape.text);
+    QTextCharFormat initialFormat;
+    QFont initialFont;
+    initialFont.setPixelSize(12);
+    initialFormat.setFont(initialFont);
+    QTextCursor allText(edit->document());
+    allText.select(QTextCursor::Document);
+    allText.mergeCharFormat(initialFormat);
+    access_private_field::ShapesWidgetCovAliasm_editMap(*m_widget).insert(textShape.index, edit);
+    access_private_field::ShapesWidgetCovAliasm_lastEditMapKey(*m_widget) = textShape.index;
+
+    QTextCursor selection = edit->textCursor();
+    selection.setPosition(0);
+    selection.setPosition(8, QTextCursor::KeepAnchor);
+    edit->setTextCursor(selection);
+
+    m_widget->updateSelectedShape(QStringLiteral("text"),
+                                  QStringLiteral("fontsize"),
+                                  36);
+
+    QTextCursor selectedText(edit->document());
+    selectedText.setPosition(0);
+    selectedText.setPosition(8, QTextCursor::KeepAnchor);
+    EXPECT_EQ(selectedText.charFormat().font().pixelSize(), 36);
+
+    QTextCursor unselectedText(edit->document());
+    unselectedText.setPosition(9);
+    unselectedText.setPosition(13, QTextCursor::KeepAnchor);
+    EXPECT_EQ(unselectedText.charFormat().font().pixelSize(), 12);
 }

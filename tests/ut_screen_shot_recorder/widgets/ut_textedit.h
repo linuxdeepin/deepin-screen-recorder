@@ -7,6 +7,8 @@
 #include <QTest>
 #include <QDebug>
 #include <QTimer>
+#include <QTextCharFormat>
+#include <QTextCursor>
 #include <DPalette>
 
 #include "stub.h"
@@ -151,6 +153,36 @@ TEST_F(TextEditTest, setCursorVisible)
 TEST_F(TextEditTest, setFontSize)
 {
     m_textEdit->setFontSize(10);
+}
+
+TEST_F(TextEditTest, selectedRangeFontSizeUpdatesCharacterFormat)
+{
+    m_textEdit->setPlainText(QStringLiteral("alpha beta gamma"));
+
+    QTextCharFormat initialFormat;
+    QFont initialFont;
+    initialFont.setPixelSize(12);
+    initialFormat.setFont(initialFont);
+    QTextCursor allText(m_textEdit->document());
+    allText.select(QTextCursor::Document);
+    allText.mergeCharFormat(initialFormat);
+
+    QTextCursor selection = m_textEdit->textCursor();
+    selection.setPosition(6);
+    selection.setPosition(10, QTextCursor::KeepAnchor);
+    m_textEdit->setTextCursor(selection);
+
+    m_textEdit->setFontSize(36);
+
+    QTextCursor selectedText(m_textEdit->document());
+    selectedText.setPosition(6);
+    selectedText.setPosition(10, QTextCursor::KeepAnchor);
+    EXPECT_EQ(selectedText.charFormat().font().pixelSize(), 36);
+
+    QTextCursor unselectedText(m_textEdit->document());
+    unselectedText.setPosition(0);
+    unselectedText.setPosition(5, QTextCursor::KeepAnchor);
+    EXPECT_EQ(unselectedText.charFormat().font().pixelSize(), 12);
 }
 
 TEST_F(TextEditTest, setEditing)
