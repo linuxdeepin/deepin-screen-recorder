@@ -177,12 +177,25 @@ TEST_F(SubToolWidgetExtTest, getFuncSubToolXAllShapes)
                           QStringLiteral("oval"),  QStringLiteral("rect"),
                           QStringLiteral("circ"),  QStringLiteral("line"),
                           QStringLiteral("arrow"), QStringLiteral("pen"),
-                          QStringLiteral("text"),  QStringLiteral("aiassistant")};
+                          QStringLiteral("text"),  QStringLiteral("sequence"),
+                          QStringLiteral("effect"), QStringLiteral("aiassistant")};
     for (QString &s : shapes) {
         int x = -999;
         EXPECT_NO_FATAL_FAILURE(x = m_w->getFuncSubToolX(s));
         EXPECT_GE(x, -1); // valid buttons return >=0, fallback returns -1
     }
+}
+
+// PMS BUG-384881：模糊工具栏必须跟随模糊按钮定位，不能依赖一级工具栏右边缘。
+// https://pms.uniontech.com/bug-view-384881.html
+TEST_F(SubToolWidgetExtTest, BUG384881_EffectSidebarUsesMosaicButtonX)
+{
+    SubToolWidget *widget = m_w;
+    ToolButton *mosaicButton = widget->findChild<ToolButton *>(QStringLiteral("MosaicButton"));
+    ASSERT_NE(mosaicButton, nullptr);
+
+    QString effect = QStringLiteral("effect");
+    EXPECT_EQ(widget->getFuncSubToolX(effect), mosaicButton->x());
 }
 
 TEST_F(SubToolWidgetExtTest, getFuncSubToolXUnknownShapeReturnsMinusOne)
