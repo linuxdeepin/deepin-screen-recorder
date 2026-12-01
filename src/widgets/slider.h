@@ -30,51 +30,34 @@ public:
         restoreSafeCursor();
     }
 
-    void setSafeCursorManagement(bool enabled)
-    {
-        m_safeCursorManagement = enabled;
-    }
-
 protected:
     void enterEvent(QEnterEvent *e) override
     {
-        if (m_safeCursorManagement) {
-            // The TreeLand toolbar can replace the application cursor stack
-            // while this slider is hovered. Never retain that raw pointer.
-            if (!m_cursorOverridden) {
-                qApp->setOverrideCursor(Qt::ArrowCursor);
-                m_cursorOverridden = true;
-            }
-        } else {
-            // Keep the original X11 behavior unchanged.
-            m_lastCursorShape = qApp->overrideCursor();
+        // Never retain a pointer into QApplication's override-cursor stack:
+        // sibling widgets can replace or clear it while the slider is hovered.
+        if (!m_cursorOverridden && qApp) {
             qApp->setOverrideCursor(Qt::ArrowCursor);
+            m_cursorOverridden = true;
         }
         DSlider::enterEvent(e);
     }
 
     void leaveEvent(QEvent *e) override
     {
-        if (m_safeCursorManagement) {
-            restoreSafeCursor();
-        } else if (m_lastCursorShape) {
-            qApp->setOverrideCursor(m_lastCursorShape->shape());
-        }
+        restoreSafeCursor();
         DSlider::leaveEvent(e);
     }
 
 private:
     void restoreSafeCursor()
     {
-        if (m_safeCursorManagement && m_cursorOverridden) {
+        if (m_cursorOverridden && qApp) {
             qApp->restoreOverrideCursor();
             m_cursorOverridden = false;
         }
     }
 
     bool m_isMousePress = false;
-    bool m_safeCursorManagement = false;
     bool m_cursorOverridden = false;
-    QCursor *m_lastCursorShape = nullptr;
 };
 #endif // SLIDER_H

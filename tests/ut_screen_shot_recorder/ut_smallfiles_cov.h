@@ -21,8 +21,6 @@
 
 using namespace testing;
 
-ACCESS_PRIVATE_FIELD(Slider, bool, m_safeCursorManagement);
-
 // ---------- KeyButtonWidget (0%) ----------
 TEST(KeyButtonWidgetCovLegacyTest, constructAndSet)
 {
@@ -110,16 +108,15 @@ TEST(SliderCovTest, construct)
     delete s;
 }
 
-// TreeLand uses the safe path because sibling widgets can replace the global
-// override-cursor stack while the slider is hovered.
-TEST(SliderCovTest, treelandEnterLeaveAfterOverrideStackCleared)
+// Sibling widgets can replace the global override-cursor stack while the
+// slider is hovered. The slider must not retain a pointer into that stack.
+TEST(SliderCovTest, enterLeaveAfterOverrideStackCleared)
 {
     while (qApp->overrideCursor())
         qApp->restoreOverrideCursor();
 
     qApp->setOverrideCursor(Qt::IBeamCursor);
     Slider *s = new Slider(nullptr);
-    s->setSafeCursorManagement(true);
     s->resize(50, 50);
     QEnterEvent enter(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5));
     EXPECT_NO_FATAL_FAILURE(qApp->sendEvent(s, &enter));
@@ -132,13 +129,17 @@ TEST(SliderCovTest, treelandEnterLeaveAfterOverrideStackCleared)
     delete s;
 }
 
-// X11 keeps the legacy stack semantics unless TreeLand explicitly opts in.
-TEST(SliderCovTest, cursorManagementDefaultsToLegacyMode)
+TEST(SliderCovTest, destructorRestoresTemporaryCursor)
 {
-    Slider slider(Qt::Horizontal);
-    EXPECT_FALSE(access_private_field::Sliderm_safeCursorManagement(slider));
-    slider.setSafeCursorManagement(true);
-    EXPECT_TRUE(access_private_field::Sliderm_safeCursorManagement(slider));
+    while (qApp->overrideCursor())
+        qApp->restoreOverrideCursor();
+
+    auto *slider = new Slider(Qt::Horizontal);
+    QEnterEvent enter(QPointF(5, 5), QPointF(5, 5), QPointF(5, 5));
+    QApplication::sendEvent(slider, &enter);
+    ASSERT_NE(qApp->overrideCursor(), nullptr);
+    delete slider;
+    EXPECT_EQ(qApp->overrideCursor(), nullptr);
 }
 
 // ---------- utils_interface (3.1%) ----------
