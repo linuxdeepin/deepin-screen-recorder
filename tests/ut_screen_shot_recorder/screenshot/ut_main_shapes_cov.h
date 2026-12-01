@@ -113,8 +113,10 @@ ACCESS_PRIVATE_FIELD(MainWindowCovAlias, bool, drawDragPoint);
 ACCESS_PRIVATE_FIELD(MainWindowCovAlias, bool, m_editModeResizing);
 ACCESS_PRIVATE_FIELD(MainWindowCovAlias, bool, m_editModeResizeCursorActive);
 ACCESS_PRIVATE_FIELD(MainWindowCovAlias, QString, m_currentToolShape);
+ACCESS_PRIVATE_FIELD(MainWindowCovAlias, int, m_radiusPreviewRadius);
 
 ACCESS_PRIVATE_FIELD(RoundedCornerWidgetCovAlias, bool, m_ratioLocked);
+ACCESS_PRIVATE_FIELD(RoundedCornerWidgetCovAlias, int, m_persistedRadius);
 ACCESS_PRIVATE_FIELD(RoundedCornerWidgetCovAlias, int, m_ratioWidth);
 ACCESS_PRIVATE_FIELD(RoundedCornerWidgetCovAlias, int, m_ratioHeight);
 ACCESS_PRIVATE_FIELD(RoundedCornerWidgetCovAlias, bool, m_rememberSetting);
@@ -808,6 +810,31 @@ TEST_F(MainWindowEditModeCovTest, roundedPanelFocusAndPaintImage)
     QPixmap painted;
     EXPECT_NO_FATAL_FAILURE(painted = call_private_fun::MainWindowCovAliaspaintImage(*m_window));
     Q_UNUSED(painted);
+}
+
+TEST_F(MainWindowEditModeCovTest, paintedRoundedRadiusSynchronizesInvalidationState)
+{
+    // The persisted radius is restored without radiusChanged(). After the first
+    // paint, the invalidation state must still describe the radius that was
+    // actually rendered, otherwise shrinking it later leaves stale corner
+    // sectors outside the newly invalidated area.
+    // Simulate a radius restored from config while the invalidation state is
+    // still stale from the default value. The first paint must repair it.
+    access_private_field::MainWindowCovAliasm_radiusPreviewRadius(*m_window) = 0;
+    m_rounded->setRadius(60);
+    access_private_field::RoundedCornerWidgetCovAliasm_persistedRadius(*m_rounded) = 60;
+    m_window->resize(1200, 800);
+    m_window->show();
+    QImage frame(m_window->size(), QImage::Format_ARGB32_Premultiplied);
+    frame.fill(Qt::transparent);
+    m_window->render(&frame);
+    EXPECT_EQ(access_private_field::MainWindowCovAliasm_radiusPreviewRadius(*m_window), 60);
+
+    m_rounded->setRadius(25);
+    access_private_field::RoundedCornerWidgetCovAliasm_persistedRadius(*m_rounded) = 25;
+    frame.fill(Qt::transparent);
+    m_window->render(&frame);
+    EXPECT_EQ(access_private_field::MainWindowCovAliasm_radiusPreviewRadius(*m_window), 25);
 }
 
 class ShapesWidgetExtendedCovTest : public Test

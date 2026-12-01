@@ -56,6 +56,13 @@ ACCESS_PRIVATE_FUN(ShapesWidget, void(), resetForTextToolSwitch);
 // DEDUP-REMOVED: ACCESS_PRIVATE_FIELD(ShapesWidget, int, m_selectedIndex);
 ACCESS_PRIVATE_FIELD(ShapesWidget, int, m_currentIndex);
 
+
+class CursorTestShapesWidget : public ShapesWidget
+{
+public:
+    using ShapesWidget::enterEvent;
+};
+
 class ShapesWidgetCov2Test : public Test
 {
 public:
@@ -97,6 +104,56 @@ TEST_F(ShapesWidgetCov2Test, setCurrentShapeAllToolTypes)
 TEST_F(ShapesWidgetCov2Test, setCurrentShapeEmptyString)
 {
     EXPECT_NO_FATAL_FAILURE(m_w->setCurrentShape(QString()));
+}
+
+TEST_F(ShapesWidgetCov2Test, toolSwitchPreservesToolbarCursor)
+{
+    // ToolButton owns an arrow override cursor while the pointer is over the
+    // toolbar. Switching to text/sequence must not replace that top cursor;
+    // the tool cursor is applied later by ShapesWidget::enterEvent().
+    while (qApp->overrideCursor())
+        qApp->restoreOverrideCursor();
+    m_w->hide();
+    qApp->setOverrideCursor(Qt::ArrowCursor);
+
+    const QCursor arrow(Qt::ArrowCursor);
+    m_w->setCurrentShape(QStringLiteral("text"));
+    EXPECT_EQ(access_private_field::ShapesWidgetm_currentType(*m_w),
+              QStringLiteral("text"));
+    ASSERT_NE(qApp->overrideCursor(), nullptr);
+    EXPECT_EQ(*qApp->overrideCursor(), arrow);
+
+    m_w->setCurrentShape(QStringLiteral("sequence"));
+    EXPECT_EQ(access_private_field::ShapesWidgetm_currentType(*m_w),
+              QStringLiteral("sequence"));
+    ASSERT_NE(qApp->overrideCursor(), nullptr);
+    EXPECT_EQ(*qApp->overrideCursor(), arrow);
+
+    m_w->setCurrentShape(QString());
+    EXPECT_TRUE(access_private_field::ShapesWidgetm_currentType(*m_w).isEmpty());
+    ASSERT_NE(qApp->overrideCursor(), nullptr);
+    EXPECT_EQ(*qApp->overrideCursor(), arrow);
+
+    while (qApp->overrideCursor())
+        qApp->restoreOverrideCursor();
+}
+
+TEST_F(ShapesWidgetCov2Test, sequenceEnterEventUsesCrossCursor)
+{
+    while (qApp->overrideCursor())
+        qApp->restoreOverrideCursor();
+    qApp->setOverrideCursor(Qt::ArrowCursor);
+
+    CursorTestShapesWidget widget;
+    widget.setCurrentShape(QStringLiteral("sequence"));
+    QEvent enter(QEvent::Enter);
+    widget.enterEvent(&enter);
+
+    ASSERT_NE(qApp->overrideCursor(), nullptr);
+    EXPECT_EQ(qApp->overrideCursor()->shape(), Qt::CrossCursor);
+
+    while (qApp->overrideCursor())
+        qApp->restoreOverrideCursor();
 }
 
 // ---------- updateSelectedShape ----------
