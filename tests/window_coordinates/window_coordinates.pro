@@ -7,7 +7,8 @@ CONFIG -= app_bundle
 
 INCLUDEPATH += $$PWD/../../src/utils
 HEADERS += $$PWD/../../src/utils/windowcoordinatemapper.h
-SOURCES += $$PWD/test_windowcoordinates.cpp
+SOURCES += $$PWD/test_windowcoordinates.cpp \
+           $$PWD/test_windowscreenmapper.cpp
 
 LIBS += -lgtest_main -lgtest -lpthread
 
