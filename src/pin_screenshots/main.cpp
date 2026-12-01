@@ -97,6 +97,7 @@ int main(int argc, char *argv[])
 
     app->setOrganizationName("deepin");
     app->setApplicationName("deepin-screen-recorder");
+    app->setDesktopFileName(QStringLiteral("deepin-screen-recorder"));
     app->setProductName(QObject::tr("Pin Screenshots"));
     app->setApplicationVersion("1.0");
     qCDebug(dsrApp) << "Application metadata set.";
