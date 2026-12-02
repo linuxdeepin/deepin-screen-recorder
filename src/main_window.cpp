@@ -286,6 +286,109 @@ QPoint MainWindow::globalDeviceToLocalLogical(const QPoint &pos) const
     return fallback;
 }
 
+MainWindow::OutputLayout MainWindow::currentOutputLayout() const
+{
+    OutputLayout layout;
+    for (QScreen *screen : qApp->screens())
+        layout.insert(screen, qMakePair(screen->geometry(), screen->devicePixelRatio()));
+    return layout;
+}
+
+void MainWindow::checkWindowLayout()
+{
+    if (m_windowBackground != WindowBackground::Mapped && m_windowBackground != WindowBackground::Waiting)
+        return;
+    if (m_backgroundLayout == currentOutputLayout())
+        return;
+    // The frozen pixels, regions and overlay origins all belong to one layout.
+    m_windowBackground = WindowBackground::Fallback;
+    m_globalWindowRegions.clear();
+    windowRects.clear();
+    windowNames.clear();
+    if (recordButtonStatus == RECORD_BUTTON_NORMAL && m_functionType != status::record)
+        exitApp();
+}
+
+bool MainWindow::prepareWindowBackground(const QList<QRect> &outputs, QList<QRect> &localOutputs)
+{
+    // ScreenGrabber placed native frames at (Qt global - union origin), leaving
+    // gaps black. A Wayland overlay need not place the same outputs there.
+    QRect desktop;
+    for (const QRect &output : outputs)
+        desktop |= output;
+    if (!m_backgroundFromOutputs || m_backgroundRect != QRect(QPoint(), desktop.size())
+            || m_backgroundPixmap.size() != QSize(int(desktop.width() * m_pixelRatio), int(desktop.height() * m_pixelRatio)))
+        return false;
+
+    QRegion occupied;
+    bool needsCopy = false;
+    for (const QRect &output : outputs) {
+        const QRect source = output.translated(-desktop.topLeft());
+        // --top-window copies the original canvas, with no interactive overlay.
+        const QRect local(m_isFullScreenShot ? source.topLeft() : mapFromGlobal(output.topLeft()), output.size());
+        if (!m_backgroundRect.contains(local) || occupied.intersects(local))
+            return false;
+        occupied += local;
+        localOutputs << local;
+        needsCopy |= local != source;
+        qInfo() << "Wayland selection output: global" << output << "canvas" << source << "local" << local;
+    }
+    if (needsCopy) {
+        QPixmap aligned(m_backgroundPixmap.size());
+        if (aligned.isNull())
+            return false;
+        aligned.fill(Qt::black);
+        QPainter painter(&aligned);
+        for (int i = 0; i < outputs.size(); ++i) {
+            const QRectF src(outputs[i].translated(-desktop.topLeft()));
+            const QRectF dst(localOutputs[i]);
+            painter.drawPixmap(QRectF(dst.topLeft() * m_pixelRatio, dst.size() * m_pixelRatio), m_backgroundPixmap,
+                               QRectF(src.topLeft() * m_pixelRatio, src.size() * m_pixelRatio));
+        }
+        painter.end();
+        m_backgroundPixmap = aligned;
+        m_resultPixmap = aligned;
+        TempFile::instance()->setFullScreenPixmap(aligned);
+    }
+    setProperty("_dsr_local_background", true);
+    return true;
+}
+
+int MainWindow::mappedWindowAt(const QPoint &global) const
+{
+    for (int i = m_globalWindowRegions.size() - 1; i >= 0; --i) {
+        if (m_globalWindowRegions[i].contains(global))
+            return i;
+    }
+    return -1;
+}
+
+void MainWindow::selectMappedWindow(int index)
+{
+    const QRect local = windowRects.value(index);
+    recordX = local.x();
+    recordY = local.y();
+    recordWidth = local.width();
+    recordHeight = local.height();
+}
+
+void MainWindow::showScreenshotOverlay()
+{
+#ifdef KF5_WAYLAND_FLAGE_ON
+    if (m_jackReady && m_backgroundFromOutputs && !m_windowSnapshotConsumed && m_functionType == status::shot) {
+        m_windowBackground = WindowBackground::Waiting;
+        QTimer::singleShot(2000, this, [this] {
+            if (m_windowBackground != WindowBackground::Waiting)
+                return;
+            m_windowBackground = WindowBackground::Fallback;
+            qWarning() << "Window background preparation timed out; keep upstream coordinates";
+            update();
+        });
+    }
+#endif
+    showNormal();
+}
+
 void MainWindow::initAttributes()
 {
     qInfo() << __LINE__ << __FUNCTION__ << "正在初始化一些属性...";
@@ -393,7 +496,7 @@ void MainWindow::initAttributes()
         if (initDtkWmDisplay && getAllWindowStatesList && destoryDtkWmDisplay) {
             qInfo() << "wayland automatic recognition window(1070 new interface)";
             //wayland自动识别窗口 1070新接口
-            initDtkWmDisplay();
+            m_jackReady = initDtkWmDisplay() == 0;
         }
         //wayland自动识别窗口
         m_connectionThread = new QThread(this);
@@ -538,15 +641,10 @@ void MainWindow::setupRegistry(Registry *registry)
         m_clientManagement = registry->createClientManagement(name, version, this);
         qDebug() << "wayland客户端管理已创建";
         qDebug() << QDateTime::currentDateTime().toString(QLatin1String("hh:mm:ss.zzz ")) << "createClientManagement";
-        connect(m_clientManagement, &ClientManagement::windowStatesChanged, this,
-        [this] {
-            //m_windowStates = m_clientManagement->getWindowStates();
-            m_windowStates = getAllWindowStates();
-            qDebug() << "当前窗口的数量(ClientManagement::windowStatesChanged):" << m_windowStates.count();
-            qDebug() << "Get new window states";
-            this->waylandwindowinfo(m_windowStates);
-        }
-               );
+        connect(m_clientManagement, &ClientManagement::windowStatesChanged, this, [this] {
+            if (!m_windowSnapshotConsumed)
+                waylandwindowinfo(getAllWindowStates());
+        });
     }
            );
 
@@ -555,10 +653,8 @@ void MainWindow::setupRegistry(Registry *registry)
         Q_ASSERT(m_compositor);
         Q_ASSERT(m_clientManagement);
         qDebug() << "request getWindowStates";
-        //m_windowStates = m_clientManagement->getWindowStates();
-        m_windowStates = getAllWindowStates();
-        qDebug() << "当前窗口的数量(Registry::interfacesAnnounced):" << m_windowStates.count();
-        this->waylandwindowinfo(m_windowStates);
+        if (!m_windowSnapshotConsumed)
+            waylandwindowinfo(getAllWindowStates());
     }
            );
 
@@ -575,15 +671,16 @@ void MainWindow::setupRegistry(Registry *registry)
 QVector<ClientManagement::WindowState> MainWindow::getAllWindowStates()
 {
     QVector<ClientManagement::WindowState> vWindowStates;
-
-    if (getAllWindowStatesList) {
+    m_batchFromJack = false;
+    if (m_jackReady) {
         qInfo() << "wayland automatic recognition window(1070 new interface)";
         WindowState *pStates = nullptr;
         int nCount = getAllWindowStatesList(&pStates);
         qDebug() << "The number of current Windows(GetAllWindowStatesList(&pStates)):" << nCount;
         if (nCount <= 0 || pStates == nullptr) {
             qWarning() << "The current number of Windows is 0! wayland window not found!";
-            return vWindowStates;
+            free(pStates);
+            return m_clientManagement->getWindowStates();
         }
         qreal coordinateScale = 1;
         const QList<QScreen *> screens = qApp->screens();
@@ -603,14 +700,15 @@ QVector<ClientManagement::WindowState> MainWindow::getAllWindowStates()
                 }
             }
         }
+        m_batchFromJack = true;
         for (int i = 0; i < nCount; i++) {
             WindowState *p = &pStates[i];
             ClientManagement::WindowState windowState;
             windowState.pid = p->pid;
             windowState.windowId = p->windowId;
             memcpy(windowState.resourceName, p->resourceName, sizeof(p->resourceName));
-            const QRect rect = WindowCoordinateMapper::toLogical(
-                        QRect(p->geometry.x, p->geometry.y, p->geometry.width, p->geometry.height), coordinateScale);
+            const QRect raw(p->geometry.x, p->geometry.y, p->geometry.width, p->geometry.height);
+            const QRect rect = WindowCoordinateMapper::toLogical(raw, coordinateScale);
             windowState.geometry.x = rect.x();
             windowState.geometry.y = rect.y();
             windowState.geometry.width = rect.width();
@@ -632,63 +730,74 @@ QVector<ClientManagement::WindowState> MainWindow::getAllWindowStates()
 
 void MainWindow::waylandwindowinfo(const QVector<ClientManagement::WindowState> &windowStates)
 {
-    if (windowStates.count() == 0) {
+    if (windowStates.isEmpty() || m_windowSnapshotConsumed)
         return;
+    m_windowSnapshotConsumed = true; // both registry callbacks can already be queued
+
+    QList<WindowCoordinateMapper::Mapping> mappings;
+    QList<QRect> localOutputs;
+    if (m_batchFromJack && m_backgroundFromOutputs && m_backgroundLayout == currentOutputLayout()
+            && (m_windowBackground == WindowBackground::Waiting || m_isFullScreenShot)) {
+        QList<WindowCoordinateMapper::Screen> screens;
+        QList<QRect> outputs, desktops;
+        for (auto it = m_backgroundLayout.constBegin(); it != m_backgroundLayout.constEnd(); ++it) {
+            outputs << it.value().first;
+            screens << WindowCoordinateMapper::Screen{it.value().first, it.value().second};
+        }
+        for (const auto &state : windowStates) {
+            if (state.isMinimized)
+                continue;
+            const QString exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(state.pid)).canonicalFilePath();
+            if (QFileInfo(exe).fileName() == QStringLiteral("dde-desktop"))
+                desktops << QRect(state.geometry.x, state.geometry.y, state.geometry.width, state.geometry.height);
+        }
+        mappings = WindowCoordinateMapper::calibrate(screens, desktops);
+        if (!mappings.isEmpty() && prepareWindowBackground(outputs, localOutputs))
+            m_windowBackground = WindowBackground::Mapped;
+        else
+            mappings.clear();
+        qInfo() << "Wayland window calibration: outputs" << screens.size() << "anchors" << desktops.size()
+                << "mapped" << mappings.size();
     }
-    // kwin ClientManagement 返回的 geometry 已是逻辑坐标
-    // （实测 dde-dock 为 (0,920,1440,40)，与 dock DBus FrontendWindowRect 一致），
-    // 无需再除以缩放比换算
-    for (int i = 0; i < windowStates.count(); ++i) {
-        if (windowStates.at(i).isMinimized == false && windowStates.at(i).pid != getpid() && windowStates.at(i).resourceName[0] != '\0') {
-            if (m_screenInfo.size() > 1) {
-                if (m_isScreenVertical == false) {
-                    if (windowStates.at(i).geometry.x < m_screenInfo[1].x)
-                        windowRects << QRect(
-                                        static_cast<int>(windowStates.at(i).geometry.x),
-                                        static_cast<int>(windowStates.at(i).geometry.y),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                    else
-                        windowRects << QRect(
-                                        static_cast<int>(m_screenInfo[1].x + (windowStates.at(i).geometry.x  - m_screenInfo[1].x)),
-                                        static_cast<int>(windowStates.at(i).geometry.y),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                } else {
-                    if (windowStates.at(i).geometry.y <= m_screenInfo[1].y)
-                        windowRects << QRect(
-                                        static_cast<int>(windowStates.at(i).geometry.x),
-                                        static_cast<int>(windowStates.at(i).geometry.y),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                    else
-                        windowRects << QRect(
-                                        static_cast<int>(windowStates.at(i).geometry.x),
-                                        static_cast<int>(m_screenInfo[1].y + (windowStates.at(i).geometry.y  - m_screenInfo[1].y)),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
+    windowRects.clear();
+    windowNames.clear();
+    m_globalWindowRegions.clear();
+    ddeDockLayerIndex = -1;
+    for (const auto &state : windowStates) {
+        if (state.isMinimized || state.pid == getpid() || !state.resourceName[0])
+            continue;
+        const QRect raw(state.geometry.x, state.geometry.y, state.geometry.width, state.geometry.height);
+        if (!mappings.isEmpty()) {
+            QRegion global;
+            QRect local;
+            for (const QRect &piece : WindowCoordinateMapper::toLogicalPieces(raw, mappings)) {
+                global += piece;
+                for (int i = 0; i < mappings.size(); ++i) {
+                    if (mappings[i].logical.contains(piece)) {
+                        local |= piece.translated(localOutputs[i].topLeft() - mappings[i].logical.topLeft());
+                        break;
+                    }
                 }
-            } else {
-                windowRects << QRect(
-                                static_cast<int>(windowStates.at(i).geometry.x),
-                                static_cast<int>(windowStates.at(i).geometry.y),
-                                static_cast<int>(windowStates.at(i).geometry.width),
-                                static_cast<int>(windowStates.at(i).geometry.height));
             }
-            windowNames << windowStates.at(i).resourceName;
-            if (windowNames.last().contains("dde-dock")) {
-                ddeDockLayerIndex = windowNames.size() - 1;
-            }
+            if (local.isEmpty())
+                continue;
+            m_globalWindowRegions << global;
+            windowRects << local;
+        } else {
+            windowRects << raw;
         }
+        windowNames << QString::fromLocal8Bit(state.resourceName, strnlen(state.resourceName, sizeof(state.resourceName)));
+        if (windowNames.last().contains("dde-dock"))
+            ddeDockLayerIndex = windowNames.size() - 1;
     }
-    if (windowStates.count() > 0) {
-        m_connectionThread->quit();
-        m_connectionThread->wait();
-        m_connectionThreadObject->deleteLater();
-        if (destoryDtkWmDisplay) {
-            qInfo() << "Release the interface for DTK to obtain window information.";
-            destoryDtkWmDisplay();
-        }
+    m_connectionThread->quit();
+    m_connectionThread->wait();
+    m_connectionThreadObject->deleteLater();
+    if (m_jackReady) {
+        destoryDtkWmDisplay();
+        m_jackReady = false;
+    }
+    if (mappings.isEmpty()) {
         // 窗口坐标为逻辑坐标，裁剪边界取 Qt 虚拟桌面逻辑尺寸；
         // 混缩放下不能用 "Σ物理尺寸 ÷ ratio"（会小于真实逻辑桌面）
         const QScreen *t_virtualScreen = QGuiApplication::primaryScreen();
@@ -716,9 +825,22 @@ void MainWindow::waylandwindowinfo(const QVector<ClientManagement::WindowState> 
                 windowRects[i].setHeight(screenRect.height() - y);
             }
         }
-        if (m_isFullScreenShot) {
-            saveTopWindow();
-        }
+        if (m_windowBackground == WindowBackground::Waiting)
+            m_windowBackground = WindowBackground::Fallback;
+    }
+    update();
+    if (m_isFullScreenShot) {
+        saveTopWindow();
+        return;
+    }
+    if (m_windowBackground == WindowBackground::Mapped) {
+        const QPoint global = QCursor::pos();
+        QMouseEvent mouseMove(QEvent::MouseMove, mapFromGlobal(global), global,
+                              Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        m_dispatchingSyntheticMouseEvent = true;
+        QApplication::sendEvent(this, &mouseMove);
+        m_dispatchingSyntheticMouseEvent = false;
+        return;
     }
     //模拟发送鼠标事件，触发自动识别窗口
     QMouseEvent *mouseMove = new QMouseEvent(QEvent::MouseMove, this->cursor().pos(), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
@@ -1985,6 +2107,11 @@ void MainWindow::saveTopWindow()
     if (topWindowIndex < 0) {
         topWindowIndex = 0;
     }
+    if (topWindowIndex >= windowRects.size() || topWindowIndex >= windowNames.size()) {
+        qWarning() << "No visible top window to capture";
+        exitApp();
+        return;
+    }
     selectAreaName = windowNames[topWindowIndex];
     recordX = windowRects[topWindowIndex].x();
     recordY = windowRects[topWindowIndex].y();
@@ -2064,7 +2191,16 @@ void MainWindow::initBackground()
     // 这里不能再乘 m_pixelRatio，否则双重缩放
     QRect target = m_backgroundRect;
 
+    if (Utils::isWaylandMode && qApp->screens().size() > 1) {
+        m_backgroundLayout = currentOutputLayout();
+        for (QScreen *screen : m_backgroundLayout.keys()) {
+            connect(screen, &QScreen::geometryChanged, this, &MainWindow::checkWindowLayout);
+            connect(screen, &QScreen::logicalDotsPerInchChanged, this, &MainWindow::checkWindowLayout);
+            connect(screen, &QScreen::physicalDotsPerInchChanged, this, &MainWindow::checkWindowLayout);
+        }
+    }
     m_backgroundPixmap = getPixmapofRect(target);
+    m_backgroundFromOutputs = m_screenGrabber.lastGrabWasPerOutput() && m_backgroundLayout == currentOutputLayout();
     qDebug() << "screen rect:" << m_backgroundPixmap.rect();
     if (m_backgroundPixmap.isNull()) {
         DBusNotify shotFailedNotify;
@@ -2573,6 +2709,23 @@ void MainWindow::updateToolBarPos()
     }
     //qDebug() << "工具栏坐标: " << toolbarPoint.x() << toolbarPoint.y() ;
 
+    if (m_windowBackground == WindowBackground::Mapped) {
+        QList<QRect> outputs;
+        for (const QScreen *screen : qApp->screens())
+            outputs.append(QRect(mapFromGlobal(screen->geometry().topLeft()), screen->geometry().size()));
+        const QRect bounds = WindowCoordinateMapper::toolbarOutput(outputs, toolbarPoint, QPoint(recordX, recordY));
+        if (bounds.isValid()) {
+            if (toolbarPoint.y() + m_toolBar->height() > bounds.y() + bounds.height())
+                toolbarPoint.setY(recordY - m_toolBar->height() - TOOLBAR_Y_SPACING);
+            toolbarPoint.setX(qMax(bounds.x(), qMin(toolbarPoint.x(), bounds.x() + bounds.width() - m_toolBar->width())));
+            toolbarPoint.setY(qMax(bounds.y(), qMin(toolbarPoint.y(), bounds.y() + bounds.height() - m_toolBar->height())));
+        }
+        if (m_isFullScreenRecord)
+            return;
+        m_toolbarLastPoint = toolbarPoint;
+        m_toolBar->showAt(toolbarPoint);
+        return;
+    }
     bool toolIsInScreen = false; //
     QRect tempScreen ;//捕捉区域所在的屏幕，以捕捉区域左上角为准
     // 根据屏幕的具体实际坐标修正Y值
@@ -4019,6 +4172,12 @@ bool MainWindow::saveAction(const QPixmap &pix)
 
 void MainWindow::paintEvent(QPaintEvent *event)
 {
+    if (m_windowBackground == WindowBackground::Waiting) {
+        QPainter painter(this);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(rect(), Qt::transparent);
+        return;
+    }
     Q_UNUSED(event);
     // Just use for debug.
     // repaintCounter++;
@@ -4140,6 +4299,21 @@ void MainWindow::paintEvent(QPaintEvent *event)
 }
 bool MainWindow::eventFilter(QObject *, QEvent *event)
 {
+#undef KeyPress
+#undef KeyRelease
+    if (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress
+            || event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::KeyPress)
+        checkWindowLayout();
+    if (m_windowBackground == WindowBackground::Waiting &&
+            (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress
+             || event->type() == QEvent::MouseButtonRelease || event->type() == QEvent::KeyPress
+             || event->type() == QEvent::KeyRelease)) {
+        if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape) {
+            m_windowBackground = WindowBackground::Fallback;
+            onExit();
+        }
+        return true;
+    }
     bool needRepaint = false;
 
 #undef KeyPress
@@ -4588,6 +4762,18 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
                     m_sizeTips->updateTips(QPoint(recordX, recordY), QSize(recordWidth, recordHeight));
                 }
                 if (!isFirstReleaseButton) {
+                    if (!isFirstDrag && m_windowBackground == WindowBackground::Mapped) {
+                        const int index = mappedWindowAt(QCursor::pos());
+                        selectMappedWindow(index);
+                        if (index < 0) {
+                            // A Qt gap is not a window; allow a subsequent click or drag.
+                            isFirstPressButton = isPressButton = false;
+                            isReleaseButton = true;
+                            update();
+                            return true;
+                        }
+                        selectAreaName = windowNames.at(index);
+                    }
                     isFirstReleaseButton = true;
 
                     updateCursor(event);
@@ -4599,10 +4785,11 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
                     //updateRecordButtonPos();
                     //updateShotButtonPos();
                     // Record select area name with window name if just click (no drag).
-                    if (!isFirstDrag) {
+                    if (!isFirstDrag && m_windowBackground != WindowBackground::Mapped) {
                         //QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
                         for (auto it = windowRects.rbegin(); it != windowRects.rend(); ++it) {
-                            if (QRect(it->x(), it->y(), it->width(), it->height()).contains(this->cursor().pos() + screenRect.topLeft())) {
+                            const QPoint cursor = QCursor::pos() + screenRect.topLeft();
+                            if (it->contains(cursor)) {
                                 selectAreaName = windowNames[windowRects.rend() - it - 1];
                                 break;
                             }
@@ -4700,6 +4887,8 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
                 if (status::shot == m_functionType) {
                     if (!m_toolBar->isVisible() && !isFirstReleaseButton) {
                         QPoint curPos = this->cursor().pos(); //采用全局坐标，替换局部坐标
+                        if (m_windowBackground == WindowBackground::Mapped)
+                            curPos = mapFromGlobal(curPos);
                         // curPos 已是全局逻辑坐标；背景画布按统一比例拼接
                         // （画布像素 = 逻辑坐标 × m_pixelRatio），直接整体换算即可。
                         // 不再按屏换算：混缩放下按屏换算在非主屏会错位，
@@ -4810,7 +4999,10 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
 
             } else {
                 // Select the first window where the mouse is located
-                if (!Utils::isTabletEnvironment) {
+                if (!Utils::isTabletEnvironment && m_windowBackground == WindowBackground::Mapped) {
+                    selectMappedWindow(mappedWindowAt(QCursor::pos()));
+                    needRepaint = true;
+                } else if (!Utils::isTabletEnvironment) {
                     const QPoint mousePoint = QCursor::pos();
                     int i = windowRects.size() - 1;
                     //qDebug()  << "1 >>>> recordX: " << recordX << " , recordY: "<< recordY;
@@ -5115,7 +5307,8 @@ void MainWindow::onMouseMove(int x, int y)
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (now - m_lastRealMouseMoveMs > 150) {
             // XEventMonitor 上报的是全局物理坐标，混缩放下须按屏换算成逻辑坐标
-            QPoint point = globalDeviceToLocalLogical(QPoint(x, y));
+            QPoint point = m_windowBackground == WindowBackground::Mapped ? mapFromGlobal(QCursor::pos())
+                                                                          : globalDeviceToLocalLogical(QPoint(x, y));
             QMouseEvent mouseMove(QEvent::MouseMove, point, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
             m_dispatchingSyntheticMouseEvent = true;
             QApplication::sendEvent(QWidget::focusWidget(), static_cast<QEvent*>(&mouseMove));
@@ -6050,6 +6243,8 @@ void MainWindow::addCursorToImage()
         return;
     }
     QPoint coursePoint = this->cursor().pos();//获取当前光标的位置
+    if (m_windowBackground == WindowBackground::Mapped)
+        coursePoint = mapFromGlobal(coursePoint);
     int x = coursePoint.x();
     int y = coursePoint.y();
     //光标是否在当前截取区域

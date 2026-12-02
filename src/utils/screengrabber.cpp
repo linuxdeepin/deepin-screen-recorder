@@ -162,7 +162,7 @@ QPixmap ScreenGrabber::grabNativeFramebuffer(bool &ok)
  *        某块屏按屏抓取失败时整体回落 screenshotFullscreen 整桌图（逻辑分辨率），
  *        等比放大到画布尺寸，几何仍正确。
  */
-static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale)
+static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale, bool *perOutput = nullptr)
 {
     ok = false;
     if (canvasScale <= 0.0) {
@@ -210,6 +210,8 @@ static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale)
 
     if (grabbedScreens == screens.size()) {
         ok = true;
+        if (perOutput)
+            *perOutput = true;
         qDebug() << "multi-screen native canvas" << canvas.size() << "scale" << canvasScale;
         return QPixmap::fromImage(canvas);
     }
@@ -230,6 +232,7 @@ static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale)
 
 QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio)
 {
+    m_lastGrabWasPerOutput = false;
     ok = true;
     if (Utils::isWaylandMode) {
         // 多屏时各屏缩放比可能不同（如内屏 150% + 外屏 100%），逻辑矩形无法用
@@ -237,7 +240,7 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
         // devicePixelRatio 的画布后，仍按 rect × devicePixelRatio 裁剪
         if (qApp->screens().size() > 1) {
             bool multiOk = false;
-            const QPixmap canvas = grabNativeDesktop(multiOk, devicePixelRatio);
+            const QPixmap canvas = grabNativeDesktop(multiOk, devicePixelRatio, &m_lastGrabWasPerOutput);
             if (!multiOk) {
                 ok = false;
                 qDebug() << __FUNCTION__ << __LINE__ << "multi-screen grab failed";

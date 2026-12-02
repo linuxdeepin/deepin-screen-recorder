@@ -14,6 +14,7 @@ class ScreenGrabber : public QObject
 public:
     explicit ScreenGrabber(QObject *parent = nullptr);
     QPixmap grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio);
+    bool lastGrabWasPerOutput() const { return m_lastGrabWasPerOutput; }
 
     /**
      * @brief 通过 KWin ScreenShot2 接口按 native-resolution 抓取当前激活屏的
@@ -29,6 +30,9 @@ public:
      * @return 截图成功返回true，失败返回false
      */
     static bool quickFullScreenshot();
+
+private:
+    bool m_lastGrabWasPerOutput = false;
 };
 
 #endif // SCREENGRABBER_H
