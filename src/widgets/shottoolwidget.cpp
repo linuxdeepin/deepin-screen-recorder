@@ -113,11 +113,15 @@ void ShotToolWidget::initEffectLabel()
     effectTypeBtnGroup->setExclusive(true);
 
     ToolButton *mosaicBut = new ToolButton(t_blurArea);
+    mosaicBut->setObjectName("MosaicBut");
+    mosaicBut->setAccessibleName("MosaicBut");
     mosaicBut->setFixedSize(TOOL_BUTTON_SIZE);
     mosaicBut->setIconSize(TOOL_ICON_SIZE);
     mosaicBut->setIcon(QIcon::fromTheme(QString("Mosaic_normal")));
     effectTypeBtnGroup->addButton(mosaicBut);
     ToolButton *blurBut = new ToolButton(t_blurArea);
+    blurBut->setObjectName("BlurBut");
+    blurBut->setAccessibleName("BlurBut");
     blurBut->setFixedSize(TOOL_BUTTON_SIZE);
     blurBut->setIconSize(TOOL_ICON_SIZE);
     blurBut->setIcon(QIcon::fromTheme(QString("vague_normal")));
@@ -129,6 +133,8 @@ void ShotToolWidget::initEffectLabel()
 
     // 创建矩形按钮
     ToolButton *rectBut = new ToolButton(t_blurArea);
+    rectBut->setObjectName("RectBut");
+    rectBut->setAccessibleName("RectBut");
     rectBut->setFixedSize(TOOL_BUTTON_SIZE);
     rectBut->setIconSize(TOOL_ICON_SIZE);
     rectBut->setIcon(QIcon::fromTheme(QString("rectangle-normal")));
@@ -137,6 +143,8 @@ void ShotToolWidget::initEffectLabel()
     
     // 创建椭圆按钮
     ToolButton *ovalBut = new ToolButton(t_blurArea);
+    ovalBut->setObjectName("OvalBut");
+    ovalBut->setAccessibleName("OvalBut");
     ovalBut->setFixedSize(TOOL_BUTTON_SIZE);
     ovalBut->setIconSize(TOOL_ICON_SIZE);
     ovalBut->setIcon(QIcon::fromTheme(QString("oval-normal")));
@@ -144,6 +152,8 @@ void ShotToolWidget::initEffectLabel()
     shapBtnGroup->addButton(ovalBut);
     
     ToolButton *penBut = new ToolButton(t_blurArea);
+    penBut->setObjectName("PenBut");
+    penBut->setAccessibleName("PenBut");
     penBut->setFixedSize(TOOL_BUTTON_SIZE);
     penBut->setIconSize(TOOL_ICON_SIZE);
     penBut->setIcon(QIcon::fromTheme(QString("effect_pen")));
@@ -152,6 +162,8 @@ void ShotToolWidget::initEffectLabel()
 
     //模糊强度滑动条
     Slider *t_radiusSize = new Slider(Qt::Horizontal, t_blurArea);
+    t_radiusSize->setObjectName("RadiusSizeSlider");
+    t_radiusSize->setAccessibleName("RadiusSizeSlider");
     t_radiusSize->slider()->setTickInterval(1);
     t_radiusSize->setMinimum(0);
     t_radiusSize->setMaximum(10);
@@ -165,6 +177,8 @@ void ShotToolWidget::initEffectLabel()
 
     //笔刷大小滑动条
     Slider *t_lineWidthSize = new Slider(Qt::Horizontal, t_blurArea);
+    t_lineWidthSize->setObjectName("LineWidthSlider");
+    t_lineWidthSize->setAccessibleName("LineWidthSlider");
     //t_lineWidthSize->setStyleSheet("border-image: url(:/icons/deepin/builtin/texts/vague_normal_32px.svg)");
     t_lineWidthSize->slider()->setTickInterval(1);
     t_lineWidthSize->setMinimum(0);
@@ -317,6 +331,8 @@ void ShotToolWidget::initTextLabel()
 
     QHBoxLayout *t_blurAreaLayout = new QHBoxLayout(t_blurArea);
     Slider *t_textFontSize = new Slider(Qt::Horizontal, t_blurArea);
+    t_textFontSize->setObjectName("TextFontSizeSlider");
+    t_textFontSize->setAccessibleName("TextFontSizeSlider");
     t_textFontSize->slider()->setTickInterval(1);
     //t_textFontSize->setFixedSize(TOOL_SLIDER_SIZE);
     t_textFontSize->setMinimum(0);
