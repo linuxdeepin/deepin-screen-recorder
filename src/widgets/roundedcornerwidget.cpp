@@ -703,6 +703,8 @@ QWidget *RoundedCornerWidget::buildSizePanel()
     DFontSizeManager::instance()->bind(m_sizeModeButton, DFontSizeManager::T6);
 
     DMenu *modeMenu = new DMenu(m_sizeModeButton);
+    modeMenu->setObjectName("ModeMenu");
+    modeMenu->setAccessibleName("ModeMenu");
     modeMenu->setStyle(new SizeModeMenuStyle(modeMenu));
     modeMenu->setFixedSize(152, 64);
     DStyle::setFrameRadius(modeMenu, 12);

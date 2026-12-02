@@ -30,18 +30,26 @@ ImageMenu::ImageMenu(ImageBorderHelper::BorderType type, QString title, QWidget 
     if (m_borderType == ImageBorderHelper::BorderType::Prototype) {
         qCDebug(dsrApp) << "Initializing Prototype border type actions";
         ActionWidget *pc = new ActionWidget(this);
+        pc->setObjectName("Pc");
+        pc->setAccessibleName("Pc");
         pc->setPixmap("imageBorder/pc.svg");
         m_actionGroup->addButton(pc, 1);
 
         ActionWidget *notebook = new ActionWidget(this);
+        notebook->setObjectName("Notebook");
+        notebook->setAccessibleName("Notebook");
         notebook->setPixmap("imageBorder/notebook.svg");
         m_actionGroup->addButton(notebook, 2);
 
         ActionWidget *ipad = new ActionWidget(this);
+        ipad->setObjectName("Ipad");
+        ipad->setAccessibleName("Ipad");
         ipad->setPixmap("imageBorder/ipad.svg");
         m_actionGroup->addButton(ipad, 3);
 
         ActionWidget *cellphone = new ActionWidget(this);
+        cellphone->setObjectName("Cellphone");
+        cellphone->setAccessibleName("Cellphone");
         cellphone->setPixmap("imageBorder/cellphone.svg");
         m_actionGroup->addButton(cellphone, 4);
 
@@ -63,34 +71,50 @@ ImageMenu::ImageMenu(ImageBorderHelper::BorderType type, QString title, QWidget 
     } else if (m_borderType == ImageBorderHelper::BorderType::External) {
         qCDebug(dsrApp) << "Initializing External border type actions";
         ActionWidget *externalBorder1 = new ActionWidget(this);
+        externalBorder1->setObjectName("ExternalBorder1");
+        externalBorder1->setAccessibleName("ExternalBorder1");
         externalBorder1->setPixmap("imageBorder/externalBorder1.svg");
         m_actionGroup->addButton(externalBorder1, 1);
 
         ActionWidget *externalBorder2 = new ActionWidget(this);
+        externalBorder2->setObjectName("ExternalBorder2");
+        externalBorder2->setAccessibleName("ExternalBorder2");
         externalBorder2->setPixmap("imageBorder/externalBorder2.svg");
         m_actionGroup->addButton(externalBorder2, 2);
 
         ActionWidget *externalBorder3 = new ActionWidget(this);
+        externalBorder3->setObjectName("ExternalBorder3");
+        externalBorder3->setAccessibleName("ExternalBorder3");
         externalBorder3->setPixmap("imageBorder/externalBorder3.svg");
         m_actionGroup->addButton(externalBorder3, 3);
 
         ActionWidget *externalBorder4 = new ActionWidget(this);
+        externalBorder4->setObjectName("ExternalBorder4");
+        externalBorder4->setAccessibleName("ExternalBorder4");
         externalBorder4->setPixmap("imageBorder/externalBorder4.svg");
         m_actionGroup->addButton(externalBorder4, 4);
 
         ActionWidget *externalBorder5 = new ActionWidget(this);
+        externalBorder5->setObjectName("ExternalBorder5");
+        externalBorder5->setAccessibleName("ExternalBorder5");
         externalBorder5->setPixmap("imageBorder/externalBorder5.svg");
         m_actionGroup->addButton(externalBorder5, 5);
 
         ActionWidget *externalBorder6 = new ActionWidget(this);
+        externalBorder6->setObjectName("ExternalBorder6");
+        externalBorder6->setAccessibleName("ExternalBorder6");
         externalBorder6->setPixmap("imageBorder/externalBorder6.svg");
         m_actionGroup->addButton(externalBorder6, 6);
 
         ActionWidget *externalBorder7 = new ActionWidget(this);
+        externalBorder7->setObjectName("ExternalBorder7");
+        externalBorder7->setAccessibleName("ExternalBorder7");
         externalBorder7->setPixmap("imageBorder/externalBorder7.svg");
         m_actionGroup->addButton(externalBorder7, 7);
 
         ActionWidget *externalBorder8 = new ActionWidget(this);
+        externalBorder8->setObjectName("ExternalBorder8");
+        externalBorder8->setAccessibleName("ExternalBorder8");
         externalBorder8->setPixmap("imageBorder/externalBorder8.svg");
         m_actionGroup->addButton(externalBorder8, 8);
 
@@ -124,6 +148,8 @@ ImageMenu::ImageMenu(ImageBorderHelper::BorderType type, QString title, QWidget 
     } else if (m_borderType == ImageBorderHelper::BorderType::Projection) {
         qCDebug(dsrApp) << "Initializing Projection border type actions";
         ActionWidget *projection = new ActionWidget(this);
+        projection->setObjectName("Projection");
+        projection->setAccessibleName("Projection");
         projection->setPixmap("imageBorder/Projection.svg");
         m_actionGroup->addButton(projection, 1);
         QHBoxLayout *hLayout = new QHBoxLayout();
@@ -259,6 +285,8 @@ ImageMenu *ImageBorderHelper::getBorderMenu(const BorderType type, const QString
     }
 
     ImageMenu *menu = new ImageMenu(type, title, parent);
+    menu->setObjectName("Menu");
+    menu->setAccessibleName("Menu");
     m_allBorderMenu.insert(type, menu);
     qCDebug(dsrApp) << "Created border menu for type:" << type;
     return menu;

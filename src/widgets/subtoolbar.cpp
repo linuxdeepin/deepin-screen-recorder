@@ -353,6 +353,8 @@ void SubToolBar::initTextLabel()
     QList<TextButton *> textButtonList;
     for (int i = 0; i < fontSizeList.length(); i++) {
         TextButton *textButton = new TextButton(fontSizeList[i], m_textLabel);
+        textButton->setObjectName(QString("TextButton_%1").arg(i));
+        textButton->setAccessibleName(QString("TextButton_%1").arg(i));
         textBtnGroup->addButton(textButton);
         textButtonList.append(textButton);
     }
@@ -464,6 +466,8 @@ void SubToolBar::initSaveLabel()
     lowQualityText->setObjectName("LowQualityLabel");
 //    lowQualityText->setText(tr("Low"));
     QSlider *saveQualitySlider = new QSlider(Qt::Horizontal);
+    saveQualitySlider->setObjectName("SaveQualitySlider");
+    saveQualitySlider->setAccessibleName("SaveQualitySlider");
     saveQualitySlider->setFixedWidth(58);
     saveQualitySlider->setMinimum(50);
     saveQualitySlider->setMaximum(100);
