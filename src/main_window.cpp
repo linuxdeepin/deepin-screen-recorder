@@ -163,6 +163,7 @@ void MainWindow::initMainWindow()
     //    低分辨率图(150% 下为原生帧左下角裁剪图)，显示时再被拉伸放大导致模糊；
     //  - 因此改用 Utils::devicePixelRatioF()，DBus 优先取真实缩放比，任何时刻都正确
     m_pixelRatio = Utils::devicePixelRatioF();
+    m_compactWaylandDesktop = Utils::usesGlobalWaylandScale();
     // 监控录屏过程中， 特效窗口的变化。
     connect(m_wmHelper, &DWindowManagerHelper::hasCompositeChanged, this, &MainWindow::compositeChanged);
 
@@ -205,8 +206,16 @@ void MainWindow::initMainWindow()
 
         hTotal += screenInfo.height;
         m_screenInfo.append(screenInfo);
+        if (m_compactWaylandDesktop)
+            m_nativeDesktop |= WindowCoordinateMapper::legacyNativeOutput(rect, m_pixelRatio);
     }
 
+    if (m_compactWaylandDesktop) {
+        for (ScreenInfo &output : m_screenInfo) {
+            output.x -= m_nativeDesktop.x();
+            output.y -= m_nativeDesktop.y();
+        }
+    }
     m_screenSize.setWidth(m_screenInfo[0].x + m_screenInfo[0].width);
     m_screenSize.setHeight(m_screenInfo[0].y + m_screenInfo[0].height);
 
@@ -258,11 +267,28 @@ bool MainWindow::isUniformScreenScale() const
     return true;
 }
 
+QPoint MainWindow::selectionCursorPos() const
+{
+    const QPoint pos = QCursor::pos();
+    if (m_compactWaylandDesktop) {
+        // Qt keeps native output origins but reports offsets within the output in DIPs.
+        for (const QScreen *screen : qApp->screens()) {
+            // 屏矩形边界是半开区间，右/下边缘外一像素仍应归属本屏。
+            const QRect geometry = screen->geometry().adjusted(-1, -1, 1, 1);
+            if (geometry.contains(pos))
+                return WindowCoordinateMapper::legacyCursor(pos, screen->geometry().topLeft(), m_nativeDesktop.topLeft(), m_pixelRatio);
+        }
+    }
+    return pos;
+}
+
 QPoint MainWindow::globalDeviceToLocalLogical(const QPoint &pos) const
 {
     // 兜底换算（与旧的统一除以主屏比例一致）：单屏时 x/主屏比例 恰好等于逻辑坐标
     const QPoint fallback(static_cast<int>(pos.x() / m_pixelRatio),
                           static_cast<int>(pos.y() / m_pixelRatio));
+    if (m_compactWaylandDesktop)
+        return (pos - m_nativeDesktop.topLeft()) / m_pixelRatio;
     if (m_screenInfo.isEmpty()) {
         return fallback;
     }
@@ -300,7 +326,7 @@ void MainWindow::initAttributes()
     // 该式不再等于逻辑桌面尺寸（如内屏 2160x1440@150% + 外屏 1920x1080@100%
     // 会算出 2880 而真实逻辑宽度是 3360，导致预览窗口盖不住桌面/内容错位）
     const QScreen *t_virtualScreen = QGuiApplication::primaryScreen();
-    if (t_virtualScreen != nullptr) {
+    if (!m_compactWaylandDesktop && t_virtualScreen != nullptr) {
         rootWindowRect = QRect(0, 0, t_virtualScreen->virtualGeometry().width(),
                                t_virtualScreen->virtualGeometry().height());
     } else {
@@ -447,17 +473,23 @@ void MainWindow::initAttributes()
 
     m_backgroundRect = rootWindowRect;
     m_backgroundRect = QRect(m_backgroundRect.topLeft() / m_pixelRatio, m_backgroundRect.size());
-    move(m_backgroundRect.topLeft() * m_pixelRatio);
+    move(m_compactWaylandDesktop ? m_nativeDesktop.topLeft() : m_backgroundRect.topLeft() * m_pixelRatio);
     this->setFixedSize(m_backgroundRect.size());
 
     initBackground();
+    if (m_compactWaylandDesktop && !m_backgroundPixmap.isNull()) {
+        // The legacy KWin full-desktop image is already in native pixels.
+        rootWindowRect.setSize(m_backgroundPixmap.size() / m_pixelRatio);
+        m_backgroundRect.setSize(rootWindowRect.size());
+        setFixedSize(rootWindowRect.size());
+    }
     initShortcut();
 
 
     // 多屏缩放模式下，界面坐标修正（历史补丁：统一缩放比场景下的小屏偏移补偿）。
     // 各屏缩放比不一致（混缩放）时，screenInfo 尺寸由各屏自身比例推算，
     // 该偏移量不再成立（会把窗口整体挪出桌面），须跳过修正
-    if (isUniformScreenScale() && m_screenCount > 1 && m_pixelRatio  > 1) {
+    if (!m_compactWaylandDesktop && isUniformScreenScale() && m_screenCount > 1 && m_pixelRatio  > 1) {
         if (m_isScreenVertical) {
             int heightAfterFirst = 0;
             for (int index = 1; index < m_screenCount; ++index) {
@@ -635,46 +667,12 @@ void MainWindow::waylandwindowinfo(const QVector<ClientManagement::WindowState> 
     if (windowStates.count() == 0) {
         return;
     }
-    // kwin ClientManagement 返回的 geometry 已是逻辑坐标
-    // （实测 dde-dock 为 (0,920,1440,40)，与 dock DBus FrontendWindowRect 一致），
-    // 无需再除以缩放比换算
     for (int i = 0; i < windowStates.count(); ++i) {
         if (windowStates.at(i).isMinimized == false && windowStates.at(i).pid != getpid() && windowStates.at(i).resourceName[0] != '\0') {
-            if (m_screenInfo.size() > 1) {
-                if (m_isScreenVertical == false) {
-                    if (windowStates.at(i).geometry.x < m_screenInfo[1].x)
-                        windowRects << QRect(
-                                        static_cast<int>(windowStates.at(i).geometry.x),
-                                        static_cast<int>(windowStates.at(i).geometry.y),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                    else
-                        windowRects << QRect(
-                                        static_cast<int>(m_screenInfo[1].x + (windowStates.at(i).geometry.x  - m_screenInfo[1].x)),
-                                        static_cast<int>(windowStates.at(i).geometry.y),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                } else {
-                    if (windowStates.at(i).geometry.y <= m_screenInfo[1].y)
-                        windowRects << QRect(
-                                        static_cast<int>(windowStates.at(i).geometry.x),
-                                        static_cast<int>(windowStates.at(i).geometry.y),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                    else
-                        windowRects << QRect(
-                                        static_cast<int>(windowStates.at(i).geometry.x),
-                                        static_cast<int>(m_screenInfo[1].y + (windowStates.at(i).geometry.y  - m_screenInfo[1].y)),
-                                        static_cast<int>(windowStates.at(i).geometry.width),
-                                        static_cast<int>(windowStates.at(i).geometry.height));
-                }
-            } else {
-                windowRects << QRect(
-                                static_cast<int>(windowStates.at(i).geometry.x),
-                                static_cast<int>(windowStates.at(i).geometry.y),
-                                static_cast<int>(windowStates.at(i).geometry.width),
-                                static_cast<int>(windowStates.at(i).geometry.height));
-            }
+            const auto &g = windowStates.at(i).geometry;
+            const QRect raw(g.x, g.y, g.width, g.height);
+            // ALL: KWin supplies native desktop coordinates. Named outputs already use logical ones.
+            windowRects << (m_compactWaylandDesktop ? WindowCoordinateMapper::toLogical(raw.translated(-m_nativeDesktop.topLeft()), m_pixelRatio) : raw);
             windowNames << windowStates.at(i).resourceName;
             if (windowNames.last().contains("dde-dock")) {
                 ddeDockLayerIndex = windowNames.size() - 1;
@@ -689,17 +687,7 @@ void MainWindow::waylandwindowinfo(const QVector<ClientManagement::WindowState> 
             qInfo() << "Release the interface for DTK to obtain window information.";
             destoryDtkWmDisplay();
         }
-        // 窗口坐标为逻辑坐标，裁剪边界取 Qt 虚拟桌面逻辑尺寸；
-        // 混缩放下不能用 "Σ物理尺寸 ÷ ratio"（会小于真实逻辑桌面）
-        const QScreen *t_virtualScreen = QGuiApplication::primaryScreen();
-        const QSize t_virtualSize = (t_virtualScreen != nullptr)
-                                    ? t_virtualScreen->virtualGeometry().size()
-                                    : QSize(static_cast<int>(m_screenSize.width() / m_pixelRatio),
-                                            static_cast<int>(m_screenSize.height() / m_pixelRatio));
-        QRect screenRect(0, 0, t_virtualSize.width(), t_virtualSize.height());
-        //qDebug() << screenRect;
-        //qDebug() << windowRects;
-
+        const QRect screenRect = rootWindowRect;
         for (int i = 0; i < windowRects.size(); ++i) {
             int x = windowRects[i].x();
             int y = windowRects[i].y();
@@ -1830,12 +1818,11 @@ void MainWindow::fullScreenshot()
 //        m_backgroundRect = QApplication::desktop()->screen()->geometry();
 //        m_backgroundRect = QRect(m_backgroundRect.topLeft(), m_backgroundRect.size());
 //    } else if (m_screenCount > 1) {
-    QScreen *t_primaryScreen = QGuiApplication::primaryScreen();
-    m_backgroundRect = t_primaryScreen->virtualGeometry();;
-    m_backgroundRect = QRect(m_backgroundRect.topLeft(), m_backgroundRect.size());
+    if (!m_compactWaylandDesktop)
+        m_backgroundRect = QGuiApplication::primaryScreen()->virtualGeometry();
 //    }
     //
-    this->move(m_backgroundRect.x(), m_backgroundRect.y());
+    move(m_compactWaylandDesktop ? m_nativeDesktop.topLeft() : m_backgroundRect.topLeft());
     this->setFixedSize(m_backgroundRect.size());
     m_needSaveScreenshot = true;
 
@@ -1868,11 +1855,15 @@ void MainWindow::fullScreenRecord(const QString fileName)
     this->showFullScreen();
     qApp->setOverrideCursor(BaseUtils::setCursorShape("start"));
 
-    QScreen *t_primaryScreen = QGuiApplication::primaryScreen();
-    m_backgroundRect = t_primaryScreen->virtualGeometry();;
-    m_backgroundRect = QRect(m_backgroundRect.topLeft(), m_backgroundRect.size());
-    this->move(m_backgroundRect.x(), m_backgroundRect.y());
-    this->setFixedSize(m_backgroundRect.size());
+    // 旧全局缩放桌面：initAttributes() 已按原生整桌算好预览尺寸，
+    // 不能再被 virtualGeometry() 的混合坐标覆盖，否则录制区域越界。
+    if (!m_compactWaylandDesktop) {
+        QScreen *t_primaryScreen = QGuiApplication::primaryScreen();
+        m_backgroundRect = t_primaryScreen->virtualGeometry();;
+        m_backgroundRect = QRect(m_backgroundRect.topLeft(), m_backgroundRect.size());
+        this->move(m_backgroundRect.x(), m_backgroundRect.y());
+        this->setFixedSize(m_backgroundRect.size());
+    }
     recordX = 0;
     recordY = 0;
     recordWidth = m_backgroundRect.width();
@@ -1999,7 +1990,13 @@ void MainWindow::saveTopWindow()
                  static_cast<int>(recordY * ratio),
                  static_cast<int>(recordWidth * ratio),
                  static_cast<int>(recordHeight * ratio));
+    if (m_compactWaylandDesktop)
+        target = WindowCoordinateMapper::legacyImageRect(QRect(recordX, recordY, recordWidth, recordHeight), m_backgroundPixmap.size(), m_pixelRatio);
 //    using namespace utils;
+    if (m_compactWaylandDesktop && target.isEmpty()) {
+        exitApp();
+        return;
+    }
     QPixmap screenShotPix =  m_backgroundPixmap.copy(target);
     qDebug() << "topWindow grabImage is null:" << m_backgroundPixmap.isNull()
              << QRect(recordX, recordY, recordWidth, recordHeight)
@@ -2300,8 +2297,8 @@ void MainWindow::wheelEvent(QWheelEvent *event)
     qDebug() << __FUNCTION__ << __LINE__ << "m_functionType " << m_functionType;
     if (Utils::isWaylandMode == false || (m_initScroll && status::scrollshot != m_functionType))
         return;
-    int x = this->cursor().pos().x();
-    int y = this->cursor().pos().y();
+    const QPoint cursor = selectionCursorPos();
+    const int x = cursor.x(), y = cursor.y();
 
     //将当前捕捉区域画为一个矩形
     QRect recordRect(recordX, recordY, recordWidth, recordHeight);
@@ -4601,8 +4598,9 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
                     // Record select area name with window name if just click (no drag).
                     if (!isFirstDrag) {
                         //QMouseEvent *mouseEvent = static_cast<QMouseEvent *>(event);
+                        const QPoint point = m_compactWaylandDesktop ? selectionCursorPos() : QCursor::pos() + screenRect.topLeft();
                         for (auto it = windowRects.rbegin(); it != windowRects.rend(); ++it) {
-                            if (QRect(it->x(), it->y(), it->width(), it->height()).contains(this->cursor().pos() + screenRect.topLeft())) {
+                            if (it->contains(point)) {
                                 selectAreaName = windowNames[windowRects.rend() - it - 1];
                                 break;
                             }
@@ -4699,7 +4697,7 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
             } else {
                 if (status::shot == m_functionType) {
                     if (!m_toolBar->isVisible() && !isFirstReleaseButton) {
-                        QPoint curPos = this->cursor().pos(); //采用全局坐标，替换局部坐标
+                        QPoint curPos = selectionCursorPos();
                         // curPos 已是全局逻辑坐标；背景画布按统一比例拼接
                         // （画布像素 = 逻辑坐标 × m_pixelRatio），直接整体换算即可。
                         // 不再按屏换算：混缩放下按屏换算在非主屏会错位，
@@ -4811,14 +4809,18 @@ bool MainWindow::eventFilter(QObject *, QEvent *event)
             } else {
                 // Select the first window where the mouse is located
                 if (!Utils::isTabletEnvironment) {
-                    const QPoint mousePoint = QCursor::pos();
+                    const QPoint mousePoint = selectionCursorPos();
                     int i = windowRects.size() - 1;
                     //qDebug()  << "1 >>>> recordX: " << recordX << " , recordY: "<< recordY;
                     for (auto it = windowRects.rbegin(); it != windowRects.rend(); ++it) {
                         bool flag =  QRect(it->x(), it->y(), it->width(), it->height()).contains(mousePoint); //QRect(it->x(), it->y(), it->width(), it->height()).contains(mousePoint);
                         if (flag) {
                             //屏幕缩放及屏幕数量大于1时需要进行调整
-                            if (!qFuzzyCompare(1.0, m_pixelRatio) && m_screenCount > 1) {
+                            if (m_compactWaylandDesktop || (Utils::isWaylandMode && status::shot == m_functionType && !isUniformScreenScale())) {
+                                // The hit rectangle already uses the preview canvas coordinates.
+                                recordX = it->x();
+                                recordY = it->y();
+                            } else if (!qFuzzyCompare(1.0, m_pixelRatio) && m_screenCount > 1) {
                                 qDebug()  << "窗口信息 >>>> " << windowNames[i] << ": " <<  QRect(it->x(), it->y(), it->width(), it->height());
                                 int x = it->x();
                                 int y = it->y();
@@ -5049,7 +5051,8 @@ void MainWindow::onMouseDrag(int x, int y)
     if (m_shapesWidget && m_isShapesWidgetExist && status::shot == m_functionType){
         // XEventMonitor 上报的是全局物理坐标，混缩放下须按屏换算成逻辑坐标
         QMouseEvent mouseMove(QEvent::MouseMove,
-                              m_shapesWidget->mapFromGlobal(globalDeviceToLocalLogical(QPoint(x, y))),
+                              (m_compactWaylandDesktop ? m_shapesWidget->mapFrom(this, globalDeviceToLocalLogical(QPoint(x, y)))
+                                                       : m_shapesWidget->mapFromGlobal(globalDeviceToLocalLogical(QPoint(x, y)))),
                               Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
         m_dispatchingSyntheticMouseEvent = true;
         QApplication::sendEvent(focusWidget(), static_cast<QEvent*>(&mouseMove));
@@ -5136,7 +5139,7 @@ void MainWindow::onMouseMove(int x, int y)
     //启动截图或者录屏后第一次鼠标移动时需要通过此方法，后面都不会在进入此方法
     if (!isFirstMove) {
         QMouseEvent *mouseMove;
-        mouseMove = new QMouseEvent(QEvent::MouseMove, QPoint(x, y), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        mouseMove = new QMouseEvent(QEvent::MouseMove, m_compactWaylandDesktop ? globalDeviceToLocalLogical(QPoint(x, y)) : QPoint(x, y), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
         m_dispatchingSyntheticMouseEvent = true;
         QApplication::sendEvent(QWidget::focusWidget(), mouseMove);
         m_dispatchingSyntheticMouseEvent = false;
@@ -6033,7 +6036,13 @@ QPixmap MainWindow::paintImage()
                  static_cast<int>(recordWidth * m_pixelRatio),
                  static_cast<int>(recordHeight * m_pixelRatio));
 
+    if (m_compactWaylandDesktop)
+        target = WindowCoordinateMapper::legacyImageRect(QRect(recordX, recordY, recordWidth, recordHeight), backgroundImage.size(), m_pixelRatio);
     //从背景图中裁剪出截图区域
+    if (m_compactWaylandDesktop && target.isEmpty()) {
+        qWarning() << "Empty screenshot region" << recordX << recordY << recordWidth << recordHeight;
+        return {};
+    }
     saveImage = backgroundImage.copy(target);
     if (m_shapesWidget)
         //在图片上绘制编辑的内容
@@ -6049,7 +6058,7 @@ void MainWindow::addCursorToImage()
     if (t_saveCursor == 0) {
         return;
     }
-    QPoint coursePoint = this->cursor().pos();//获取当前光标的位置
+    QPoint coursePoint = selectionCursorPos();
     int x = coursePoint.x();
     int y = coursePoint.y();
     //光标是否在当前截取区域

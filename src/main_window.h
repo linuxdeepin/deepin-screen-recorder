@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -295,6 +295,7 @@ public:
      *        此时按单一 m_pixelRatio 换算多屏坐标的历史补偿逻辑不成立
      */
     bool isUniformScreenScale() const;
+    QPoint selectionCursorPos() const;
 
     /**
      * @brief 将 XEventMonitor 上报的全局物理坐标（kwin 设备像素空间，各屏按
@@ -1046,6 +1047,8 @@ private:
     int m_firstShot = 0;
     bool m_isZhaoxin = false;
     QList<ScreenInfo> m_screenInfo;
+    bool m_compactWaylandDesktop = false;
+    QRect m_nativeDesktop;
     /**
      * @brief 截图时保存鼠标光标的位置 x11协议下
      */

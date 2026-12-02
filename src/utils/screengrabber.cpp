@@ -1,9 +1,10 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "screengrabber.h"
+#include "windowcoordinatemapper.h"
 
 #include "../utils.h"
 #include "configsettings.h"
@@ -32,6 +33,7 @@
 #include <QPainter>
 #include <QTemporaryFile>
 #include <QDBusUnixFileDescriptor>
+#include <QtMath>
 #include <ctime>
 ScreenGrabber::ScreenGrabber(QObject *parent)
     : QObject(parent)
@@ -118,7 +120,7 @@ static QPixmap callScreenShot2(const QString &method, const QVariantList &leadin
     return QPixmap::fromImage(img.copy());
 }
 
-// 通过老接口 org.kde.kwin.Screenshot.screenshotFullscreen 抓整桌图（返回逻辑分辨率），
+// 通过 KWin 旧接口抓整桌图；旧全局缩放桌面返回原生像素。
 // 成功后删除 kwin 生成的临时文件
 static QPixmap grabFullscreenViaKWin(bool &ok)
 {
@@ -144,6 +146,28 @@ static QPixmap grabFullscreenViaKWin(bool &ok)
     dbusResult.remove();
     ok = true;
     return res;
+}
+
+// 全局缩放下 Qt 保留物理原点，屏宽高则已取整为逻辑单位。
+static QPixmap legacyDesktopRegion(const QPixmap &frame, qreal scale, const QRect *region = nullptr)
+{
+    if (frame.isNull() || !qIsFinite(scale) || scale <= 0)
+        return {};
+    QRect bounds;
+    for (const QScreen *screen : qApp->screens())
+        bounds |= WindowCoordinateMapper::legacyNativeOutput(screen->geometry(), scale);
+    // 用 Qt 整数几何反推尺寸会有舍入误差；拒绝逻辑分辨率的帧，不拉伸补齐。
+    if (qAbs(frame.width() - bounds.width()) > qCeil(scale)
+            || qAbs(frame.height() - bounds.height()) > qCeil(scale)) {
+        qWarning() << "Unexpected legacy desktop size" << frame.size() << "expected near" << bounds.size();
+        return {};
+    }
+    const QRect desktop(QPoint(), frame.size() / scale);
+    if (!region || *region == desktop || *region == QRect(QPoint(), bounds.size() / scale))
+        return frame;
+    if (!region->isValid() || !desktop.contains(*region))
+        return {};
+    return frame.copy(WindowCoordinateMapper::legacyImageRect(*region, frame.size(), scale));
 }
 
 // 分数缩放下 kwin screenshotFullscreen 返回的是原生帧左下角裁剪图（内容被放大），
@@ -236,6 +260,11 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
         // 单一 ratio 换算成设备像素区域；按屏抓原生帧拼接到统一比例为
         // devicePixelRatio 的画布后，仍按 rect × devicePixelRatio 裁剪
         if (qApp->screens().size() > 1) {
+            if (Utils::usesGlobalWaylandScale()) {
+                const QPixmap result = legacyDesktopRegion(grabFullscreenViaKWin(ok), devicePixelRatio, &rect);
+                ok = !result.isNull();
+                return result;
+            }
             bool multiOk = false;
             const QPixmap canvas = grabNativeDesktop(multiOk, devicePixelRatio);
             if (!multiOk) {
@@ -306,13 +335,15 @@ bool ScreenGrabber::quickFullScreenshot()
     QDBusInterface kwinInterface(QStringLiteral("org.kde.KWin"),
                                 QStringLiteral("/Screenshot"),
                                 QStringLiteral("org.kde.kwin.Screenshot"));
+    const bool legacy = Utils::usesGlobalWaylandScale();
     QDBusReply<QString> reply = kwinInterface.call(QStringLiteral("screenshotFullscreen"));
-    
     QPixmap screenshot;
     // 优先走 ScreenShot2 原生帧抓取，失败再回落旧接口
     const qreal t_ratio = Utils::devicePixelRatioF();
     bool nativeOk = false;
-    if (qApp->screens().size() > 1) {
+    if (legacy) {
+        // 旧接口的原生整桌图在下面的重试循环中获取。
+    } else if (qApp->screens().size() > 1) {
         // 多屏：CaptureActiveScreen 只能抓到一块屏，须按屏抓取后拼接；
         // 各屏缩放比可能不同(如内屏 150% + 外屏 100%)，拼接到统一比例的画布
         screenshot = grabNativeDesktop(nativeOk, t_ratio);
@@ -341,7 +372,8 @@ bool ScreenGrabber::quickFullScreenshot()
     }
     
     QString tempImagePath = reply.value();
-    
+    if (legacy)
+        screenshot = legacyDesktopRegion(screenshot, t_ratio);
     if (screenshot.isNull()) {
         qWarning() << "Unable to load screenshot file:" << tempImagePath;
         QFile::remove(tempImagePath);
