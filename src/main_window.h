@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -281,6 +281,7 @@ public:
      */
     void initMainWindow();
     void initAttributes();
+    void showScreenshotOverlay();
     void initResource();
     void initScreenShot();
     void initScreenRecorder();
@@ -1112,12 +1113,26 @@ private:
     Compositor *m_compositor = nullptr;
     PlasmaWindowManagement *m_windowManagement = nullptr;
     ClientManagement *m_clientManagement = nullptr;
-    QVector<ClientManagement::WindowState> m_windowStates;
+    bool m_jackReady = false;
+    bool m_batchFromJack = false;
     /**
       * @brief mips平台创建缓存文件的路径
       */
     std::string m_tempPath;
 #endif
+    // Only Mapped uses per-window Qt-global hit regions and overlay-local selection bounds.
+    enum class WindowBackground { Legacy, Waiting, Mapped, Fallback };
+    WindowBackground m_windowBackground = WindowBackground::Legacy;
+    bool m_windowSnapshotConsumed = false;
+    bool m_backgroundFromOutputs = false;
+    using OutputLayout = QMap<QScreen *, QPair<QRect, qreal>>;
+    OutputLayout m_backgroundLayout;
+    OutputLayout currentOutputLayout() const;
+    void checkWindowLayout();
+    bool prepareWindowBackground(const QList<QRect> &outputs, QList<QRect> &localOutputs);
+    QList<QRegion> m_globalWindowRegions;
+    int mappedWindowAt(const QPoint &global) const;
+    void selectMappedWindow(int index);
     bool m_isFullScreenShot = false;
     bool m_isScreenVertical = false; // 判断多屏是否纵向布局
     bool m_isLockedState = false;
