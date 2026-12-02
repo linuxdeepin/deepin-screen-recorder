@@ -191,7 +191,7 @@ TEST_F(SubToolWidgetExtTest, getFuncSubToolXAllShapes)
 TEST_F(SubToolWidgetExtTest, BUG384881_EffectSidebarUsesMosaicButtonX)
 {
     SubToolWidget *widget = m_w;
-    ToolButton *mosaicButton = widget->findChild<ToolButton *>(QStringLiteral("MosaicButton"));
+    ToolButton *mosaicButton = widget->findChild<ToolButton *>(QStringLiteral("mosaic_button"));
     ASSERT_NE(mosaicButton, nullptr);
 
     QString effect = QStringLiteral("effect");
