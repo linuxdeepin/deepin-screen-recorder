@@ -4,11 +4,43 @@
 #ifndef WINDOWCOORDINATEMAPPER_H
 #define WINDOWCOORDINATEMAPPER_H
 
+#include <QMap>
 #include <QRect>
+#include <QString>
 #include <QtMath>
 #include <cmath>
 
 namespace WindowCoordinateMapper {
+// Legacy XSettings uses ALL; named outputs use independent scaling even at equal factors.
+inline bool hasLegacyGlobalScale(const QMap<QString, double> &factors)
+{
+    return factors.size() == 1 && factors.value(QStringLiteral("ALL")) > 1.0;
+}
+// In ALL mode Qt keeps native output origins but reports sizes in logical units.
+inline QRect legacyNativeOutput(const QRect &geometry, qreal scale)
+{
+    return QRect(geometry.topLeft(), QSize(int(geometry.width() * scale), int(geometry.height() * scale)));
+}
+
+inline QPoint legacyCursor(const QPoint &pos, const QPoint &screenOrigin, const QPoint &desktopOrigin, qreal scale)
+{
+    return pos - screenOrigin + (screenOrigin - desktopOrigin) / scale;
+}
+
+// The selection is already image-local; map half-open edges and keep the final pixel.
+inline QRect legacyImageRect(const QRect &region, const QSize &frameSize, qreal scale)
+{
+    const QRect desktop(QPoint(), frameSize / scale);
+    const QRect clipped = region.intersected(desktop);
+    if (clipped.isEmpty())
+        return {};
+    const QPoint start = clipped.topLeft() * scale;
+    const QPoint end = clipped.bottomRight() + QPoint(1, 1);
+    const int right = end.x() == desktop.width() ? frameSize.width() : qRound(end.x() * scale);
+    const int bottom = end.y() == desktop.height() ? frameSize.height() : qRound(end.y() * scale);
+    return QRect(start, QSize(right - start.x(), bottom - start.y()));
+}
+
 // Single-screen snapshot: 1 means already logical, dpr means confirmed physical,
 // and 0 means unverified. A DPR/geometry mismatch must not trigger conversion.
 inline qreal physicalScale(const QRect &desktop, const QRect &screen, qreal dpr)

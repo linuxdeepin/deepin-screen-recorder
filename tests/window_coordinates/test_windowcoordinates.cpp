@@ -9,6 +9,63 @@ using WindowCoordinateMapper::physicalScale;
 using WindowCoordinateMapper::toLogical;
 const QRect screen(0, 0, 1440, 960);
 
+TEST(WindowCoordinates, OnlyScaledAllEntrySelectsLegacyProtocol)
+{
+    using WindowCoordinateMapper::hasLegacyGlobalScale;
+    EXPECT_TRUE(hasLegacyGlobalScale({{"ALL", 1.75}}));
+    EXPECT_FALSE(hasLegacyGlobalScale({{"ALL", 1.0}}));
+    EXPECT_FALSE(hasLegacyGlobalScale({{"ALL", 1.75}, {"DP-1", 1.75}}));
+    EXPECT_FALSE(hasLegacyGlobalScale({{"eDP-1", 1.75}, {"DP-1", 1.75}}));
+    EXPECT_FALSE(hasLegacyGlobalScale({}));
+}
+
+TEST(WindowCoordinates, LegacyNativeSeamMapsToSharedLogicalEdge)
+{
+    // KWin window coordinates only: the right output starts at native x=2160, not a Qt DIP origin.
+    const QRect left = toLogical(QRect(0, 0, 2160, 175), 1.75);
+    const QRect right = toLogical(QRect(2160, 0, 175, 175), 1.75);
+    EXPECT_EQ(1234, right.x());
+    EXPECT_EQ(left.x() + left.width(), right.x());
+}
+
+TEST(WindowCoordinates, LegacyWindowIsRelativeToNativeDesktopBounds)
+{
+    using WindowCoordinateMapper::legacyNativeOutput;
+    const QRect left = legacyNativeOutput(QRect(-1750, -350, 1000, 800), 1.75);
+    const QRect primary = legacyNativeOutput(QRect(0, 0, 1001, 801), 1.75);
+    const QRect bounds = left.united(primary);
+    ASSERT_EQ(QRect(-1750, -350, 3501, 1751), bounds);
+    const QRect raw(-1575, -175, 350, 175);
+    EXPECT_EQ(QRect(100, 100, 200, 100), toLogical(raw.translated(-bounds.topLeft()), 1.75));
+}
+
+TEST(WindowCoordinates, LegacyCursorKeepsLogicalOffsetWithinOutput)
+{
+    using WindowCoordinateMapper::legacyCursor;
+    EXPECT_EQ(QPoint(1020, 230), legacyCursor(QPoint(20, 30), QPoint(), QPoint(-1750, -350), 1.75));
+    EXPECT_EQ(QPoint(1254, 30), legacyCursor(QPoint(2180, 30), QPoint(2160, 0), QPoint(), 1.75));
+}
+
+TEST(WindowCoordinates, LegacyImageCropUsesExclusiveEdgesAndReachesLastPixel)
+{
+    using WindowCoordinateMapper::legacyImageRect;
+    const QSize frame(1756, 1406); // Rounding 1003 x 803 DIPs back to pixels loses a column and a row.
+    EXPECT_EQ(QRect(4, 4, 1, 1), legacyImageRect(QRect(2, 2, 1, 1), frame, 1.75));
+    EXPECT_EQ(QRect(1750, 1400, 6, 6), legacyImageRect(QRect(1000, 800, 3, 3), frame, 1.75));
+    EXPECT_EQ(QRect(1750, 1400, 6, 6), legacyImageRect(QRect(1000, 800, 4, 4), frame, 1.75));
+}
+
+TEST(WindowCoordinates, LegacyImageCropKeepsBottomRightEdgePixel)
+{
+    // 6000x2160 native at 1.75 -> 3429x1234 preview. A selection ending on the
+    // preview edge must still reach the last native row/column.
+    using WindowCoordinateMapper::legacyImageRect;
+    const QSize frame(6000, 2160);
+    const QRect crop = legacyImageRect(QRect(3428, 1233, 1, 1), frame, 1.75);
+    EXPECT_EQ(5999, crop.right());
+    EXPECT_EQ(2159, crop.bottom());
+}
+
 TEST(WindowCoordinates, PhysicalDesktopUsesQtDpr)
 {
     EXPECT_DOUBLE_EQ(1.5, physicalScale(QRect(0, 0, 2160, 1440), screen, 1.5));

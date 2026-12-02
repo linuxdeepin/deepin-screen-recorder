@@ -111,6 +111,7 @@ public:
      * @return qreal 该屏幕的缩放比例
      */
     static qreal screenFactor(const QScreen *screen);
+    static bool usesGlobalWaylandScale();
 
     /**
      * @brief 传入屏幕上已经缩放后的点，获取理论上实际的点

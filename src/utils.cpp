@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "utils.h"
+#include "utils/windowcoordinatemapper.h"
 #include "constant.h"
 #include <DDialog>
 #include <DSysInfo>
@@ -537,6 +538,16 @@ static QMap<QString, double> allScreenScaleFactors()
         cacheTimer.start();
     }
     return factors;
+}
+
+bool Utils::usesGlobalWaylandScale()
+{
+    if (!isWaylandMode || qApp->screens().size() < 2)
+        return false;
+    const QMap<QString, double> factors = allScreenScaleFactors();
+    if (factors.isEmpty())
+        qWarning() << "Wayland scale factors unavailable; assuming per-output scaling";
+    return WindowCoordinateMapper::hasLegacyGlobalScale(factors);
 }
 
 // 按屏名（或单屏兜底）从系数表取该屏缩放比；表不可用时回落 QScreen::devicePixelRatio()
