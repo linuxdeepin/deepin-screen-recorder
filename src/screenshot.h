@@ -39,6 +39,8 @@ public slots:
     void setSavePath(const QString &path);
     void startScreenshotFor3rd(const QString &path);
     void initLaunchMode(const QString &launchmode);
+    void setRecorderServiceSessionScoped(bool enabled);
+    bool isSessionActive() const;
 
     /**
      * @brief fullScreenRecord 快捷启动全屏录制,文件路径
@@ -55,6 +57,7 @@ signals:
     void screenshotSaved(const QString &savePath); // 截图保存完成信号，返回保存路径
     void screenshotDone(const QString &savePath);
     void screenshotFinished();
+    void sessionActiveChanged(bool active);
 
 private:
     bool isRecording() const;
@@ -62,6 +65,8 @@ private:
                                  const QString &outputPath = QString(),
                                  bool notificationsEnabled = true,
                                  int delayMs = 0);
+    bool beginSession();
+    void endSession();
 
 private:
     //void initUI();
@@ -71,6 +76,10 @@ private:
     MainWindow m_window;
     bool m_isCustomScreenshot = false; // 标记是否是自定义截图
     bool m_isRecording = false; // 实际录屏状态
+    bool m_recorderServiceSessionScoped = false;
+    bool m_recorderServiceOwned = false;
+    bool m_sessionActive = false;
+    bool m_releaseSessionAfterRecordingStops = false;
     QString m_pendingSavePath;
     QPointer<Dsr::Screenshot::ScreenshotSessionController> m_treelandSession;
 

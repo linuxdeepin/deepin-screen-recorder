@@ -1365,6 +1365,28 @@ private slots:
         QVERIFY(overlay->recordModeActive);
     }
 
+    void recordModeStartsEmptyAndCanSelectByDrag()
+    {
+        FakeBackend *backend = new FakeBackend;
+        backend->frames.virtualDesktopRect = QRect(0, 0, 800, 600);
+        backend->frames.outputs = {makeFrame(QRect(0, 0, 800, 600), Qt::red)};
+        auto *overlay = new FakeOverlay;
+        auto *sink = new FakeResultSink;
+
+        ScreenshotSessionController controller(backend, overlay, nullptr, nullptr, sink);
+        Request request;
+        request.mode = Mode::Record;
+        request.enableWindowSnap = false;
+
+        QVERIFY(controller.start(request));
+        QVERIFY(overlay->selection.isEmpty());
+
+        emit overlay->pointerPressed(QPoint(100, 100));
+        emit overlay->pointerMoved(QPoint(300, 260));
+        emit overlay->pointerReleased(QPoint(300, 260));
+        QCOMPARE(overlay->selection, QRect(100, 100, 201, 161));
+    }
+
     void switchingToRecordClearsScreenshotAnnotations()
     {
         FakeBackend *backend = new FakeBackend;

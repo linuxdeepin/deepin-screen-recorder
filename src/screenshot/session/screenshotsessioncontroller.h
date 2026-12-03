@@ -180,6 +180,7 @@ private:
     bool m_pressed = false;
     bool m_dragged = false;
     bool m_pressStartedEmpty = false;
+    bool m_pressStartedFullDesktop = false;
     bool m_snapTagsPrepared = false;
     bool m_snapStarted = false;
     int m_expectedSnapMaskCount = 0;

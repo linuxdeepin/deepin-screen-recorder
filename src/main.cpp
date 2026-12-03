@@ -128,6 +128,31 @@ void resetScaleFactor()
     qCDebug(dsrApp) << "resetScaleFactor finished.";
 }
 
+struct LaunchModeOptions
+{
+    bool dbusDaemon = false;
+    bool screenRecord = false;
+};
+
+static LaunchModeOptions detectLaunchModeOptions(const QStringList &arguments)
+{
+    QCommandLineParser parser;
+    QCommandLineOption dbusOption(QStringList() << "u" << "dbus");
+    QCommandLineOption screenRecordOption(QStringList() << "record" << "screenRecord");
+    QCommandLineOption screenRecordFullScreenOption(
+            QStringList() << "rf" << "recordFullScreen", QString(), QStringLiteral("FileNAME"));
+    parser.addOption(dbusOption);
+    parser.addOption(screenRecordOption);
+    parser.addOption(screenRecordFullScreenOption);
+    parser.parse(arguments);
+
+    LaunchModeOptions options;
+    options.screenRecord = parser.isSet(screenRecordOption)
+            || parser.isSet(screenRecordFullScreenOption);
+    options.dbusDaemon = !options.screenRecord && parser.isSet(dbusOption);
+    return options;
+}
+
 int main(int argc, char *argv[])
 {
     // deepin-debug-config 调试模式适配：日志格式带分类，便于按分类过滤
@@ -204,9 +229,16 @@ int main(int argc, char *argv[])
     qCDebug(dsrApp) << "Accessibility factory installed.";
 #endif
 
+    const LaunchModeOptions launchMode = detectLaunchModeOptions(app->arguments());
     QDBusConnection dbus = QDBusConnection::sessionBus();
-    if (dbus.registerService("com.deepin.ScreenRecorder")) {
-        qCDebug(dsrApp) << "DBus service com.deepin.ScreenRecorder registered successfully.";
+    const bool canStartApplication =
+            launchMode.dbusDaemon || dbus.registerService("com.deepin.ScreenRecorder");
+    if (canStartApplication) {
+        if (launchMode.dbusDaemon) {
+            qCDebug(dsrApp) << "Starting screenshot D-Bus service without occupying com.deepin.ScreenRecorder.";
+        } else {
+            qCDebug(dsrApp) << "DBus service com.deepin.ScreenRecorder registered successfully.";
+        }
         app->setOrganizationName("deepin");
         app->setApplicationName("deepin-screen-recorder");
         app->setApplicationVersion("1.0");
@@ -274,7 +306,7 @@ int main(int argc, char *argv[])
             Utils::isTreelandMode = true;
             qCWarning(dsrApp) << "Screenshot session preview: explicit TreeLand demo mode enabled";
         }
-        if (cmdParser.isSet(dbusOption)) {
+        if (launchMode.dbusDaemon) {
             // The D-Bus service owns no visible window between screenshot
             // sessions. Keep the process alive so subsequent calls reuse the
             // same registered service and object instances.
@@ -427,17 +459,23 @@ int main(int argc, char *argv[])
         }
         qCDebug(dsrApp) << "Final launch mode:" << t_launchMode;
         Screenshot window;
+        if (launchMode.dbusDaemon) {
+            window.setRecorderServiceSessionScoped(true);
+        }
         window.initLaunchMode(t_launchMode);
         qCDebug(dsrApp) << "Screenshot window initialized with launch mode.";
         DBusScreenshotService dbusService(&window);
-        // Register debus service.
-        dbus.registerObject("/com/deepin/ScreenRecorder",
-                            &window,
-                            QDBusConnection::ExportScriptableSignals | QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableProperties);
-        qCDebug(dsrApp) << "DBus object /com/deepin/ScreenRecorder registered.";
+        if (!launchMode.dbusDaemon) {
+            dbus.registerObject("/com/deepin/ScreenRecorder",
+                                &window,
+                                QDBusConnection::ExportScriptableSignals | QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableProperties);
+            qCDebug(dsrApp) << "DBus object /com/deepin/ScreenRecorder registered.";
+        }
         QDBusConnection conn = QDBusConnection::sessionBus();
 
-        if (!conn.registerService("com.deepin.Screenshot") || !conn.registerObject("/com/deepin/Screenshot", &window)) {
+        if (!launchMode.screenRecord
+                && (!conn.registerService("com.deepin.Screenshot")
+                    || !conn.registerObject("/com/deepin/Screenshot", &window))) {
             qCDebug(dsrApp) << "deepin-screenshot is running!";
             qCDebug(dsrApp) << "deepin-screenshot service already running. Quitting app.";
             qApp->quit();
@@ -447,9 +485,11 @@ int main(int argc, char *argv[])
             }
             return 0;
         }
-        qCDebug(dsrApp) << "deepin-screenshot service registered successfully.";
+        if (!launchMode.screenRecord) {
+            qCDebug(dsrApp) << "deepin-screenshot service registered successfully.";
+        }
 
-        if (cmdParser.isSet(dbusOption)) {
+        if (launchMode.dbusDaemon) {
             qCDebug(dsrApp) << "dbus register waiting!";
             qCDebug(dsrApp) << "DBus option set, waiting for DBus registration.";
             return app->exec();
@@ -515,17 +555,20 @@ int main(int argc, char *argv[])
         return app->exec();
     } else {
         qCDebug(dsrApp) << "DBus service com.deepin.ScreenRecorder already registered by another instance.";
-        // Send DBus message to stop screen-recorder if found other screen-recorder DBus service has started.
-        QDBusInterface notification("com.deepin.ScreenRecorder",
-                                    "/com/deepin/ScreenRecorder",
-                                    "com.deepin.ScreenRecorder",
-                                    QDBusConnection::sessionBus());
-        qCDebug(dsrApp) << "DBus interface for existing screen recorder created.";
+        if (launchMode.screenRecord) {
+            qCWarning(dsrApp) << "Another capture session is active; recording request rejected.";
+        } else {
+            QDBusInterface notification("com.deepin.ScreenRecorder",
+                                        "/com/deepin/ScreenRecorder",
+                                        "com.deepin.ScreenRecorder",
+                                        QDBusConnection::sessionBus());
+            qCDebug(dsrApp) << "DBus interface for existing screen recorder created.";
 
-        QList<QVariant> arg;
-        // Use stopApp() instead of stopRecord(), actually stop previous process.
-        notification.callWithArgumentList(QDBus::AutoDetect, "stopApp", arg);
-        qCDebug(dsrApp) << "Calling stopApp on existing screen recorder instance.";
+            QList<QVariant> arg;
+            // Use stopApp() instead of stopRecord(), actually stop previous process.
+            notification.callWithArgumentList(QDBus::AutoDetect, "stopApp", arg);
+            qCDebug(dsrApp) << "Calling stopApp on existing screen recorder instance.";
+        }
     }
     qCDebug(dsrApp) << "main function finished. Returning 0.";
     return 0;

@@ -72,6 +72,9 @@ public:
     }
 
 public: // PROPERTIES
+private:
+    void updateSingleInstanceState();
+
 public Q_SLOTS: // METHODS
     void StartScreenshot();
     void CustomScreenshot(const QVariantMap &params);

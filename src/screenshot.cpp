@@ -12,6 +12,7 @@
 #include "screenshot/session/screenshotsessioncontroller.h"
 #include "screenshot/session/screenshotsessionfactory.h"
 #include <QApplication>
+#include <QDBusConnection>
 #include <QScreen>
 #include <QWindow>
 
@@ -32,9 +33,77 @@ Screenshot::Screenshot(QObject *parent)
     // 设置录屏状态变化回调
     m_window.setRecordingStateCallback([this](bool isRecording) {
         m_isRecording = isRecording;
+        if (!isRecording && m_releaseSessionAfterRecordingStops) {
+            m_releaseSessionAfterRecordingStops = false;
+            endSession();
+        }
         emit RecordingModeChanged(isRecording);
         qCDebug(dsrApp) << "Recording state updated via callback:" << isRecording;
     });
+    connect(&m_window, &MainWindow::releaseEvent, this, [this] {
+        if (m_isRecording) {
+            m_releaseSessionAfterRecordingStops = true;
+            return;
+        }
+        endSession();
+    });
+}
+
+void Screenshot::setRecorderServiceSessionScoped(bool enabled)
+{
+    m_recorderServiceSessionScoped = enabled;
+}
+
+bool Screenshot::isSessionActive() const
+{
+    return m_sessionActive;
+}
+
+bool Screenshot::beginSession()
+{
+    if (m_sessionActive)
+        return true;
+
+    if (m_recorderServiceSessionScoped && !m_recorderServiceOwned) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        static constexpr auto exportFlags =
+                QDBusConnection::ExportScriptableSlots
+                | QDBusConnection::ExportScriptableSignals
+                | QDBusConnection::ExportScriptableProperties;
+
+        if (!bus.registerService(QStringLiteral("com.deepin.ScreenRecorder"))) {
+            qCWarning(dsrApp) << "Another screenshot or recording session is active";
+            return false;
+        }
+        if (!bus.registerObject(QStringLiteral("/com/deepin/ScreenRecorder"),
+                                this,
+                                exportFlags)) {
+            bus.unregisterService(QStringLiteral("com.deepin.ScreenRecorder"));
+            qCWarning(dsrApp) << "Unable to export the active screenshot session";
+            return false;
+        }
+        m_recorderServiceOwned = true;
+        qCDebug(dsrApp) << "Acquired com.deepin.ScreenRecorder for the active capture session";
+    }
+
+    m_sessionActive = true;
+    emit sessionActiveChanged(true);
+    return true;
+}
+
+void Screenshot::endSession()
+{
+    const bool wasActive = m_sessionActive;
+    if (m_recorderServiceSessionScoped && m_recorderServiceOwned) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        bus.unregisterObject(QStringLiteral("/com/deepin/ScreenRecorder"));
+        bus.unregisterService(QStringLiteral("com.deepin.ScreenRecorder"));
+        qCDebug(dsrApp) << "Released com.deepin.ScreenRecorder after the capture session";
+    }
+    m_recorderServiceOwned = false;
+    m_sessionActive = false;
+    if (wasActive)
+        emit sessionActiveChanged(false);
 }
 
 bool Screenshot::startTreelandScreenshot(int mode, bool enableWindowSnap,
@@ -56,11 +125,19 @@ bool Screenshot::startTreelandScreenshot(int mode, bool enableWindowSnap,
                    << "delayMs:" << request.delayMs
                    << "output:" << request.outputPath;
 
+    const bool hadActiveSession = m_sessionActive;
+    if (!beginSession()) {
+        qWarning() << "Unable to start TreeLand screenshot session: another capture session is active";
+        return false;
+    }
+
     QString error;
     auto *session = Dsr::Screenshot::ScreenshotSessionFactory::createForCurrentPlatform(this,
                                                                                        &error);
     if (!session) {
         qWarning() << "Unable to create TreeLand screenshot session:" << error;
+        if (!hadActiveSession)
+            endSession();
         return false;
     }
 
@@ -91,14 +168,22 @@ bool Screenshot::startTreelandScreenshot(int mode, bool enableWindowSnap,
     });
     connect(session, &Dsr::Screenshot::ScreenshotSessionController::finished,
             this, [this, session] {
+        if (m_isRecording) {
+            m_isRecording = false;
+            emit RecorderState(false);
+            emit RecordingModeChanged(false);
+        }
         m_treelandSession.clear();
         session->deleteLater();
+        endSession();
         emit screenshotFinished();
     });
     if (!session->start(request)) {
         qWarning() << "TreeLand screenshot session is already active";
         session->deleteLater();
         m_treelandSession.clear();
+        if (!hadActiveSession)
+            endSession();
         return false;
     }
     m_pendingSavePath.clear();
@@ -113,6 +198,8 @@ void Screenshot::startScreenshot()
             qWarning() << "Unable to start TreeLand region screenshot session";
         return;
     }
+    if (!beginSession())
+        return;
     m_window.initAttributes();
     m_window.initResource();
     m_window.initLaunchMode(m_launchMode);
@@ -149,8 +236,14 @@ void Screenshot::customScreenshot(bool hideToolbar, bool notify)
         if (!startTreelandScreenshot(static_cast<int>(Dsr::Screenshot::Mode::Region),
                                      true,
                                      QString(),
-                                     notify))
+                                     notify)) {
+            m_isCustomScreenshot = false;
             qWarning() << "Unable to start TreeLand custom screenshot session";
+        }
+        return;
+    }
+    if (!beginSession()) {
+        m_isCustomScreenshot = false;
         return;
     }
     m_window.setToolbarVisable(hideToolbar);
@@ -184,6 +277,8 @@ void Screenshot::delayScreenshot(double num)
         }
         return;
     }
+    if (!beginSession())
+        return;
     QString summary = QString(tr("Screen Capture will start in %1 seconds").arg(num));
     QStringList actions = QStringList();
     QVariantMap hints;
@@ -225,6 +320,8 @@ void Screenshot::fullscreenScreenshot()
             qWarning() << "Unable to start TreeLand fullscreen screenshot session";
         return;
     }
+    if (!beginSession())
+        return;
     m_window.fullScreenshot();
 }
 
@@ -236,6 +333,8 @@ void Screenshot::topWindowScreenshot()
             qWarning() << "Unable to start TreeLand top-window screenshot session";
         return;
     }
+    if (!beginSession())
+        return;
     m_window.topWindow();
 }
 
@@ -250,6 +349,8 @@ void Screenshot::noNotifyScreenshot()
             qWarning() << "Unable to start TreeLand no-notify screenshot session";
         return;
     }
+    if (!beginSession())
+        return;
     m_window.noNotify();
 }
 
@@ -262,6 +363,8 @@ void Screenshot::OcrScreenshot()
         return;
     }
 #ifdef OCR_SCROLL_FLAGE_ON
+    if (!beginSession())
+        return;
     m_window.initAttributes();
     m_window.initResource();
     m_window.initLaunchMode("screenOcr");
@@ -286,6 +389,8 @@ void Screenshot::ScrollScreenshot()
     //2d模式不支持滚动截图
     qCDebug(dsrApp) << "Whether to turn on window effects? " << (DWindowManagerHelper::instance()->hasBlurWindow() ? "yes" : "no") << ".";
     if (DWindowManagerHelper::instance()->hasBlurWindow()) {
+        if (!beginSession())
+            return;
         qCDebug(dsrApp) << "Starting scroll shot.";
         m_window.initAttributes();
         m_window.initResource();
@@ -323,6 +428,8 @@ void Screenshot::savePathScreenshot(const QString &path)
             qWarning() << "Unable to start TreeLand save-path screenshot session";
         return;
     }
+    if (!beginSession())
+        return;
     m_window.savePath(path);
 }
 
@@ -342,8 +449,16 @@ void Screenshot::startScreenshotFor3rd(const QString &path)
         if (!startTreelandScreenshot(static_cast<int>(Dsr::Screenshot::Mode::Region),
                                      true,
                                      path,
-                                     false))
+                                     false)) {
+            Utils::is3rdInterfaceStart = false;
+            m_isCustomScreenshot = false;
             qWarning() << "Unable to start TreeLand third-party screenshot session";
+        }
+        return;
+    }
+    if (!beginSession()) {
+        Utils::is3rdInterfaceStart = false;
+        m_isCustomScreenshot = false;
         return;
     }
     m_window.startScreenshotFor3rd(path);
@@ -365,6 +480,8 @@ void Screenshot::fullScreenRecord(QString fileName)
             qWarning() << "Unable to start TreeLand fullscreen recording session";
         return;
     }
+    if (!beginSession())
+        return;
     m_window.fullScreenRecord(fileName);
 }
 
@@ -387,6 +504,7 @@ void Screenshot::stopApp()
         m_treelandSession->cancel();
         return;
     }
+    endSession();
     m_window.stopApp();
 }
 
