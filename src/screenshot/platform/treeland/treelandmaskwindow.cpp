@@ -241,8 +241,10 @@ void TreelandMaskWindow::setCursorIntent(CursorIntent intent)
         setCursor(BaseUtils::setCursorShape(QStringLiteral("rotate")));
         break;
     case CursorIntent::Default:
-    case CursorIntent::Cross:
         setCursor(Qt::CrossCursor);
+        break;
+    case CursorIntent::Cross:
+        setCursor(BaseUtils::setCursorShape(QStringLiteral("start")));
         break;
     }
 }

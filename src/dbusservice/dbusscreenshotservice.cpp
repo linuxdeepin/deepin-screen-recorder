@@ -42,6 +42,9 @@ DBusScreenshotService::DBusScreenshotService(Screenshot *parent)
     connect(parent, &Screenshot::screenshotFinished, this, [this] {
         m_singleInstance = false;
     });
+    connect(parent, &Screenshot::sessionActiveChanged, this, [this](bool active) {
+        m_singleInstance = active;
+    });
 }
 
 DBusScreenshotService::~DBusScreenshotService()
@@ -54,6 +57,11 @@ void DBusScreenshotService::setSingleInstance(bool instance)
 {
     qCDebug(dsrApp) << "setSingleInstance called with instance:" << instance;
     m_singleInstance = instance;
+}
+
+void DBusScreenshotService::updateSingleInstanceState()
+{
+    m_singleInstance = parent()->isSessionActive();
 }
 
 void DBusScreenshotService::StartScreenshot()
@@ -74,7 +82,7 @@ void DBusScreenshotService::StartScreenshot()
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "StartScreenshot method finished.";
 }
 
@@ -96,7 +104,7 @@ void DBusScreenshotService::DelayScreenshot(qlonglong in0)
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "DelayScreenshot method finished.";
 }
 
@@ -112,7 +120,7 @@ void DBusScreenshotService::NoNotifyScreenshot()
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "NoNotifyScreenshot method finished.";
 }
 
@@ -134,7 +142,7 @@ void DBusScreenshotService::OcrScreenshot()
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "OcrScreenshot method finished.";
 }
 
@@ -155,7 +163,7 @@ void DBusScreenshotService::ScrollScreenshot()
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "ScrollScreenshot method finished.";
 }
 
@@ -179,6 +187,7 @@ void DBusScreenshotService::TopWindowScreenshot()
     m_singleInstance = true;
     qCDebug(dsrApp) << "Starting new top window screenshot instance";
     parent()->topWindowScreenshot();
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "TopWindowScreenshot method finished.";
 }
 
@@ -202,6 +211,7 @@ void DBusScreenshotService::FullscreenScreenshot()
     m_singleInstance = true;
     qCDebug(dsrApp) << "Starting new fullscreen screenshot instance";
     parent()->fullscreenScreenshot();
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "FullscreenScreenshot method finished.";
 }
 
@@ -216,7 +226,7 @@ void DBusScreenshotService::SavePathScreenshot(const QString &in0)
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "SavePathScreenshot method finished.";
 }
 
@@ -227,7 +237,7 @@ void DBusScreenshotService::StartScreenshotFor3rd(const QString &in0)
         qCDebug(dsrApp) << "Starting new 3rd party screenshot instance";
         parent()->startScreenshotFor3rd(in0);
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "StartScreenshotFor3rd method finished.";
 }
 
@@ -238,7 +248,7 @@ void DBusScreenshotService::FullScreenRecord(const QString &in0)
         qCDebug(dsrApp) << "Starting new full screen record instance";
         parent()->fullScreenRecord(in0);
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "FullScreenRecord method finished.";
 }
 
@@ -259,6 +269,6 @@ void DBusScreenshotService::CustomScreenshot(const QVariantMap &params)
     } else {
         qCDebug(dsrApp) << "Screenshot instance already running";
     }
-    m_singleInstance = true;
+    updateSingleInstanceState();
     qCDebug(dsrApp) << "CustomScreenshot method finished.";
 }

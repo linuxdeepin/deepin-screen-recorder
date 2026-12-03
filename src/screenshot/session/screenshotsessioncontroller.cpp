@@ -436,13 +436,11 @@ void ScreenshotSessionController::onBackendPrepared(const FrozenFrameSet &frames
         m_scrollCapture->setFrozenFrames(frames);
     m_selection->setDesktopBounds(frames.virtualDesktopRect);
     m_annotationCoordinator->syncBounds();
-    // Record 模式与 X11 的 --screenRecord 行为对齐：启动即以整个虚拟桌面
-    // 作为初始选区，让选区立即进入 Ready、工具栏随之显示。否则启动后
-    // 选区为空，工具栏会被 updateToolBar() 隐藏，用户看到的是「按快捷键
-    // 没有任何反应」。若调用方显式传入了初始区域，仍优先使用该区域。
+    // Match X11 record mode: an ordinary --screenRecord starts without a
+    // preselected rectangle so the user can drag a region normally. Full
+    // screen recording still starts with the whole desktop selected.
     if (m_request.mode == Mode::FullScreen
-            || m_request.mode == Mode::RecordFullScreen
-            || (m_request.mode == Mode::Record && m_request.initialRegion.isEmpty())) {
+            || m_request.mode == Mode::RecordFullScreen) {
         m_selection->setGeometry(frames.virtualDesktopRect);
     } else if (!m_request.initialRegion.isEmpty()) {
         m_selection->setGeometry(m_request.initialRegion);
@@ -505,6 +503,9 @@ void ScreenshotSessionController::onOverlayReady()
     if (m_overlay)
         m_overlay->setInitialMode(m_request.mode);
     m_overlay->setRecordModeActive(recordMode);
+    // The pointer can already be inside the overlay when it is mapped, in
+    // which case no mouse-move event will arrive to initialize the cursor.
+    m_overlay->setCursorIntent(CursorIntent::Cross);
     updateOverlayHints();
     if (m_request.enableWindowSnap)
         startSnapHints();
@@ -544,11 +545,19 @@ void ScreenshotSessionController::onPointerPressed(const QPoint &globalPos)
     m_dragged = false;
     m_pressPos = globalPos;
     m_pressStartedEmpty = m_selection->geometry().isEmpty();
+    m_pressStartedFullDesktop = isRecordMode(m_request.mode)
+            && m_selection->geometry() == m_frames.virtualDesktopRect;
     m_overlay->setSnapHint(QRect());
 
     const SelectionAction selectionHit = m_selection->hitTest(globalPos);
     if (isSelectionResize(selectionHit)) {
         startSelectionInteraction(globalPos);
+    } else if (m_pressStartedFullDesktop) {
+        // A full-desktop record selection has nowhere to move. Treat a drag
+        // inside it as the start of a new selection while keeping a simple
+        // click on the existing full-desktop selection.
+        m_inputTarget = InputTarget::Inactive;
+        m_activeCursorIntent = CursorIntent::Cross;
     } else {
         // Match X11: annotations are edited inside the fixed capture region.
         // A drawing tool pressed outside the selection must not start an
@@ -578,6 +587,13 @@ void ScreenshotSessionController::onPointerMoved(const QPoint &globalPos)
 
     if ((globalPos - m_pressPos).manhattanLength() >= 3)
         m_dragged = true;
+    if (m_pressStartedFullDesktop && m_dragged
+            && m_inputTarget == InputTarget::Inactive) {
+        m_pressStartedFullDesktop = false;
+        m_selection->clear();
+        m_pressStartedEmpty = true;
+        startSelectionInteraction(m_pressPos);
+    }
     if (m_inputTarget == InputTarget::Annotation && m_annotationEditor) {
         // X11 lets a shape extend outside the capture region while drawing;
         // painting is clipped to the selection and the hidden part reappears
@@ -607,6 +623,7 @@ void ScreenshotSessionController::onPointerReleased(const QPoint &globalPos)
             m_selection->endInteraction();
     }
     m_inputTarget = InputTarget::Inactive;
+    m_pressStartedFullDesktop = false;
 
     if (m_state == State::Selecting && m_selection->state() == InteractionState::Ready) {
         stopSnapHints();
@@ -1682,6 +1699,12 @@ void ScreenshotSessionController::syncOverlayCursor(const QPoint *globalPos)
                 m_overlay->setCursorIntent(annotationHit.cursor);
                 return;
             }
+        }
+        if (isRecordMode(m_request.mode)
+                && m_selection->geometry() == m_frames.virtualDesktopRect
+                && selectionHit == SelectionAction::Move) {
+            m_overlay->setCursorIntent(CursorIntent::Cross);
+            return;
         }
         if (selectionHit != SelectionAction::NoAction) {
             m_overlay->setCursorIntent(cursorIntentFor(selectionHit));

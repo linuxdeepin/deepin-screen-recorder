@@ -88,6 +88,18 @@ void HintFilterPrivate::showHint(QWidget *hint)
         qCDebug(dsrApp) << "HintFilterPrivate: Delay show timer triggered";
         auto centerPos = w->mapToGlobal(w->rect().center());
 
+        // The toolbar can move to another output/window after the hint widget
+        // was created. Keep the top-level tooltip attached to the window that
+        // currently owns the hovered button; otherwise Wayland positions it
+        // relative to a stale parent and the tip appears at the screen edge.
+        QWidget *anchorWindow = w->window();
+        if (hintWidget->isWindow() && anchorWindow
+                && hintWidget->parentWidget() != anchorWindow) {
+            hintWidget->hide();
+            hintWidget->setParent(anchorWindow);
+            hintWidget->setWindowFlags(Qt::ToolTip | Qt::CustomizeWindowHint);
+        }
+
         hintWidget->show();
         hintWidget->adjustSize();
 
@@ -98,9 +110,16 @@ void HintFilterPrivate::showHint(QWidget *hint)
             qCDebug(dsrApp) << "Adjusting hint position due to screen boundary";
             centerPos.setY(centerPos.y() + w->height() + 22 + sz.height());
         }
-        centerPos = hintWidget->mapFromGlobal(centerPos);
-        centerPos = hintWidget->mapToParent(centerPos);
-        hintWidget->move(centerPos);
+        if (hintWidget->isWindow()) {
+            // Qt::ToolTip is a top-level window; move() expects global
+            // coordinates. Mapping through its old parent shifts the tip to
+            // the top of the desktop when the toolbar moved to another output.
+            hintWidget->move(centerPos);
+        } else {
+            centerPos = hintWidget->mapFromGlobal(centerPos);
+            centerPos = hintWidget->mapToParent(centerPos);
+            hintWidget->move(centerPos);
+        }
         hintWidget->raise();
     });
 }
