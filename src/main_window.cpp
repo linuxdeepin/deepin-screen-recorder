@@ -25,6 +25,13 @@
 #include "utils/windowcoordinatemapper.h"
 #ifdef KF5_WAYLAND_FLAGE_ON
 #include "../3rdparty/displayjack/wayland_client.h"
+#undef None
+#include <KWayland/Client/compositor.h>
+#include <KWayland/Client/region.h>
+#include <KWayland/Client/shm_pool.h>
+#include <KWayland/Client/subcompositor.h>
+#include <KWayland/Client/subsurface.h>
+#include <KWayland/Client/surface.h>
 #endif
 #ifdef __cplusplus
 extern "C" {
@@ -2061,7 +2068,14 @@ void MainWindow::initBackground()
     // 这里不能再乘 m_pixelRatio，否则双重缩放
     QRect target = m_backgroundRect;
 
-    m_backgroundPixmap = getPixmapofRect(target);
+#ifdef KF5_WAYLAND_FLAGE_ON
+    if (Utils::isWaylandMode && m_hasComposite && !isUniformScreenScale()) {
+        bool ok = false;
+        delete m_previewLayers.data();
+        m_backgroundPixmap = m_screenGrabber.grabEntireDesktop(ok, target, m_pixelRatio, &m_previewFrames);
+    } else
+#endif
+        m_backgroundPixmap = getPixmapofRect(target);
     qDebug() << "screen rect:" << m_backgroundPixmap.rect();
     if (m_backgroundPixmap.isNull()) {
         DBusNotify shotFailedNotify;
@@ -4014,6 +4028,71 @@ bool MainWindow::saveAction(const QPixmap &pix)
     return true;
 }
 
+#ifdef KF5_WAYLAND_FLAGE_ON
+bool MainWindow::showNativePreview(bool visible)
+{
+    if (!visible) {
+        delete m_previewLayers.data();
+        return false;
+    }
+    if (m_previewLayers || m_previewFrames.isEmpty())
+        return !m_previewLayers.isNull();
+    auto parentSurface = Surface::fromWindow(windowHandle());
+    if (!parentSurface)
+        return false;
+
+    // The cross-output Qt window may have a 1x backing store even on the 2x output.
+    // Keep frozen pixels below the transparent selection and annotation surface.
+    QScopedPointer<QObject> layers(new QObject(parentSurface));
+    auto connection = ConnectionThread::fromApplication(layers.data());
+    auto compositor = Compositor::fromApplication(layers.data());
+    if (connection && compositor) {
+        Registry registry;
+        registry.create(connection);
+        registry.setup();
+        connection->roundtrip();
+        const auto sub = registry.interface(Registry::Interface::SubCompositor);
+        const auto shm = registry.interface(Registry::Interface::Shm);
+        if (sub.name && shm.name) {
+            auto subCompositor = registry.createSubCompositor(sub.name, sub.version, layers.data());
+            auto pool = registry.createShmPool(shm.name, shm.version, layers.data());
+            const auto emptyInput = compositor->createRegion(QRegion());
+            bool ready = pool->isValid();
+            for (const auto &frame : m_previewFrames) {
+                const QRect &rect = frame.first;
+                const QPixmap &image = frame.second;
+                const int scale = qRound(qreal(image.width()) / rect.width());
+                if (!ready || scale < 1 || image.size() != rect.size() * scale) {
+                    ready = false;
+                    break;
+                }
+                const auto buffer = pool->createBuffer(image.toImage().convertToFormat(QImage::Format_RGB32));
+                if (buffer.isNull()) {
+                    ready = false;
+                    break;
+                }
+                buffer.toStrongRef()->setUsed(true);
+                auto surface = compositor->createSurface(layers.data());
+                auto layer = subCompositor->createSubSurface(surface, parentSurface, surface);
+                layer->setPosition(rect.topLeft());
+                layer->placeBelow(parentSurface);
+                surface->setInputRegion(emptyInput.get());
+                surface->setScale(scale);
+                surface->attachBuffer(buffer);
+                surface->damage(QRect(QPoint(), rect.size()));
+                surface->commit(Surface::CommitFlag::None);
+            }
+            if (ready) {
+                m_previewLayers = layers.take();
+                return true;
+            }
+        }
+    }
+    m_previewFrames.clear();
+    return false;
+}
+#endif
+
 void MainWindow::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -4038,7 +4117,14 @@ void MainWindow::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     // 2D窗管模式下，录屏背景用截图背景。
-    if (status::shot == m_functionType || m_hasComposite == false) {
+    if (status::shot == m_functionType)
+        m_backgroundPixmap.setDevicePixelRatio(m_pixelRatio);
+    bool paintFrozenBackground = status::shot == m_functionType || !m_hasComposite;
+#ifdef KF5_WAYLAND_FLAGE_ON
+    if (showNativePreview(status::shot == m_functionType && m_hasComposite))
+        paintFrozenBackground = false;
+#endif
+    if (paintFrozenBackground) {
 //        qDebug() << "function: " << __func__ << " ,line: " << __LINE__;
         painter.setRenderHint(QPainter::Antialiasing, true);
         QRect backgroundRect;
@@ -6354,6 +6440,10 @@ void MainWindow::stopRecord()
 
 void MainWindow::startCountdown()
 {
+#ifdef KF5_WAYLAND_FLAGE_ON
+    showNativePreview(false);
+    m_previewFrames.clear();
+#endif
     if (!m_isFullScreenRecord)
         recordButtonStatus = RECORD_BUTTON_WAIT;
 //    qDebug() << "recordX:" << recordX << " , recordY: " << recordY
