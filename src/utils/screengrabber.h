@@ -7,13 +7,17 @@
 #define SCREENGRABBER_H
 
 #include <QObject>
+#include <QPixmap>
+#include <QVector>
+
+using PreviewFrames = QVector<QPair<QRect, QPixmap>>;
 
 class ScreenGrabber : public QObject
 {
     Q_OBJECT
 public:
     explicit ScreenGrabber(QObject *parent = nullptr);
-    QPixmap grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio);
+    QPixmap grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio, PreviewFrames *frames = nullptr);
 
     /**
      * @brief 通过 KWin ScreenShot2 接口按 native-resolution 抓取当前激活屏的

@@ -186,7 +186,7 @@ QPixmap ScreenGrabber::grabNativeFramebuffer(bool &ok)
  *        某块屏按屏抓取失败时整体回落 screenshotFullscreen 整桌图（逻辑分辨率），
  *        等比放大到画布尺寸，几何仍正确。
  */
-static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale)
+static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale, PreviewFrames *frames = nullptr)
 {
     ok = false;
     if (canvasScale <= 0.0) {
@@ -220,9 +220,13 @@ static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale)
         const QPixmap native = callScreenShot2(QStringLiteral("CaptureScreen"),
                                                QVariantList{QVariant(screen->name())}, screenOk);
         if (!screenOk || native.isNull()) {
+            if (frames)
+                frames->clear();
             qWarning() << "CaptureScreen failed for screen" << screen->name();
             break;
         }
+        if (frames)
+            frames->append(qMakePair(geometry.translated(-logicalUnion.topLeft()), native));
         ++grabbedScreens;
         const QRectF target((geometry.x() - logicalUnion.x()) * canvasScale,
                             (geometry.y() - logicalUnion.y()) * canvasScale,
@@ -252,8 +256,10 @@ static QPixmap grabNativeDesktop(bool &ok, qreal canvasScale)
     return res;
 }
 
-QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio)
+QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio, PreviewFrames *frames)
 {
+    if (frames)
+        frames->clear();
     ok = true;
     if (Utils::isWaylandMode) {
         // 多屏时各屏缩放比可能不同（如内屏 150% + 外屏 100%），逻辑矩形无法用
@@ -266,7 +272,7 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
                 return result;
             }
             bool multiOk = false;
-            const QPixmap canvas = grabNativeDesktop(multiOk, devicePixelRatio);
+            const QPixmap canvas = grabNativeDesktop(multiOk, devicePixelRatio, frames);
             if (!multiOk) {
                 ok = false;
                 qDebug() << __FUNCTION__ << __LINE__ << "multi-screen grab failed";
