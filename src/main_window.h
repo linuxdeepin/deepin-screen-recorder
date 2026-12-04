@@ -849,6 +849,11 @@ private:
     int recordY = 0;
 
     QPixmap m_backgroundPixmap;
+#ifdef KF5_WAYLAND_FLAGE_ON
+    PreviewFrames m_previewFrames;
+    QPointer<QObject> m_previewLayers;
+    bool showNativePreview(bool visible);
+#endif
     QPixmap m_resultPixmap;
     QPixmap resizeHandleBigImg;
     //QPixmap resizeHandleSmallImg;
