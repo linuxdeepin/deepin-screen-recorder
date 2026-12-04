@@ -1,5 +1,5 @@
 // Copyright © 2018 Red Hat, Inc
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -7,6 +7,7 @@
 #define XDG_DESKTOP_PORTAL_KDE_WAYLAND_INTEGRATION_P_H
 
 #include "waylandintegration.h"
+#include "recordinglayout.h"
 #include <QDateTime>
 #include <QObject>
 #include <QMap>
@@ -329,6 +330,8 @@ private:
      */
     FrameData m_lastScreenDatas[2];
 
+    RecordingLayout m_recordingLayout;
+    int m_outputFrameCounts[2] = {};
     QSize m_screenSize;
     int m_screenCount;
 

@@ -181,6 +181,7 @@ contains( DEFINES, KF5_WAYLAND_FLAGE_ON ) {
     HEADERS += waylandrecord/writeframethread.h \
     waylandrecord/waylandintegration.h \
     waylandrecord/waylandintegration_p.h \
+    waylandrecord/recordinglayout.h \
     waylandrecord/recordadmin.h \
     waylandrecord/avoutputstream.h \
     waylandrecord/avinputstream.h \

@@ -1,5 +1,5 @@
 // Copyright © 2018 Red Hat, Inc
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -15,6 +15,8 @@
 #include <QTimer>
 #include <QFile>
 #include <QPainter>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QImage>
 #include <QtConcurrent>
 #include <QtDBus>
@@ -307,6 +309,17 @@ void WaylandIntegration::WaylandIntegrationPrivate::initConnectWayland()
     //设置获取视频帧
     setBGetFrame(true);
 
+    QList<QRect> outputs;
+    for (QScreen *screen : QGuiApplication::screens())
+        outputs.append(screen->geometry());
+    if (outputs.size() == 2) {
+        m_recordingLayout = RecordingLayout(outputs, Utils::devicePixelRatioF(), Utils::usesGlobalWaylandScale());
+        if (m_recordingLayout.isActive()) {
+            m_screenSize = m_recordingLayout.size();
+            m_screenCount = outputs.size();
+        }
+    }
+
     m_thread = new QThread(this);
     m_connection = new KWayland::Client::ConnectionThread;
 
@@ -481,6 +494,8 @@ void WaylandIntegration::WaylandIntegrationPrivate::onDeviceChanged(quint32 name
                 return;
             }
 
+            if (m_recordingLayout.isActive())
+                return;
             m_screenId2Point.insert(devT->uuid(), devT->geometry());
             m_screenCount = m_screenId2Point.size();
 
@@ -821,12 +836,21 @@ void WaylandIntegration::WaylandIntegrationPrivate::processBufferX86(const KWayl
         m_appendFrameToListFlag = true;
         QtConcurrent::run(this, &WaylandIntegrationPrivate::appendFrameToList);
     }
-    QImage img(m_screenSize, QImage::Format_RGBA8888);
     if (m_screenCount == 1 || !m_isScreenExtension) {
         m_curNewImage.first = 0;//avlibInterface::m_av_gettime() - frameStartTime;
         {
             QMutexLocker locker(&m_bGetScreenImageMutex);
             m_curNewImage.second = getImage(dma_fd, width, height, stride, rbuf->format());
+        }
+    } else if (m_recordingLayout.isActive()) {
+        const int index = m_recordingLayout.outputIndex(rect.topLeft());
+        if (index >= 0) {
+            const QImage image = getImage(dma_fd, width, height, stride, rbuf->format());
+            QMutexLocker locker(&m_bGetScreenImageMutex);
+            m_ScreenDateBuf.resize(2);
+            m_ScreenDateBuf[index] = qMakePair(rect, image);
+            if (!m_ScreenDateBuf[0].second.isNull() && !m_ScreenDateBuf[1].second.isNull())
+                m_curNewImageScreen = m_ScreenDateBuf;
         }
     } else {
         m_ScreenDateBuf.append(QPair<QRect, QImage>(rect, getImage(dma_fd, width, height, stride, rbuf->format())));
@@ -849,6 +873,7 @@ void WaylandIntegration::WaylandIntegrationPrivate::appendFrameToList()
     //delayTime = 150;
 #endif
     //qDebug() << "QDateTime::currentMSecsSinceEpoch(): " << QDateTime::currentMSecsSinceEpoch() << " , avlibInterface::m_av_gettime(): " << avlibInterface::m_av_gettime();
+    QImage recordingCanvas;
     while (m_appendFrameToListFlag) {
         if (m_screenCount == 1 || !m_isScreenExtension) {
             QImage tempImage;
@@ -920,15 +945,22 @@ void WaylandIntegration::WaylandIntegrationPrivate::appendFrameToList()
                     }
                 }
             }
-            QImage img(m_screenSize, QImage::Format_RGBA8888);
-            if (m_boardVendorType) {
-                img = img.convertToFormat(QImage::Format_RGB32);
+            const QImage::Format format = m_boardVendorType ? QImage::Format_RGB32 : QImage::Format_RGBA8888;
+            // Both outputs are repainted each time. Only the gaps need an initial background.
+            if (recordingCanvas.size() != m_screenSize || recordingCanvas.format() != format) {
+                recordingCanvas = QImage(m_screenSize, format);
+                recordingCanvas.fill(Qt::black);
+            } else if (!m_recordingLayout.isActive()) {
+                recordingCanvas.fill(Qt::black);
             }
-            img.fill(Qt::GlobalColor::black);
+            QImage &img = recordingCanvas;
             QPainter painter(&img);
+            if (m_recordingLayout.isActive())
+                painter.setCompositionMode(QPainter::CompositionMode_Source);
             for (auto itr = tempImageVec.begin(); itr != tempImageVec.end(); ++itr) {
-                painter.drawImage(itr->first.topLeft(), itr->second);
+                m_recordingLayout.draw(painter, itr->first, itr->second);
             }
+            painter.end();
             tempImageVec.clear();
 #endif
             appendBuffer(img.bits(), img.width(), img.height(), img.width() * 4, curFramTime /*- frameStartTime*/);
@@ -1051,10 +1083,10 @@ void WaylandIntegration::WaylandIntegrationPrivate::setupRegistry()
         connect(m_remoteAccessManager, &KWayland::Client::RemoteAccessManager::bufferReady, this, [this](const void *output, const KWayland::Client::RemoteBuffer * rbuf) {
 #endif
             //qDebug() << "正在接收buffer...";
-            QRect screenGeometry = (KWayland::Client::Output::get(reinterpret_cast<wl_output *>(const_cast<void *>(output))))->geometry();
-            //qDebug() << "screenGeometry: " << screenGeometry;
-            //qDebug() << "rbuf->isValid(): " << rbuf->isValid();
-            connect(rbuf, &KWayland::Client::RemoteBuffer::parametersObtained, this, [this, rbuf, screenGeometry] {
+            const auto *wlOutput = KWayland::Client::Output::get(reinterpret_cast<wl_output *>(const_cast<void *>(output)));
+            const QRect screenGeometry = wlOutput ? wlOutput->geometry() : QRect();
+            const int outputIndex = m_recordingLayout.outputIndex(screenGeometry.topLeft());
+            connect(rbuf, &KWayland::Client::RemoteBuffer::parametersObtained, this, [this, rbuf, screenGeometry, outputIndex] {
                 qDebug() << "正在处理buffer..." << "fd:" << rbuf->fd() << "frameCount: " << frameCount ;
                 if(frameCount == 0)
                 {
@@ -1069,9 +1101,15 @@ void WaylandIntegration::WaylandIntegrationPrivate::setupRegistry()
                     }
                     qDebug() << "Whether the current screen is in extended mode? " << m_isScreenExtension;
                 }
-
+#ifndef KWAYLAND_REMOTE_BUFFER_RELEASE_FLAGE_ON
+                bool flag = false;
+                int screenId = 0;
+#endif
+                if (!screenGeometry.isValid() || (m_recordingLayout.isActive() && outputIndex < 0)) {
+                    qWarning() << "Ignoring buffer for unknown output" << screenGeometry;
+                    m_isReleaseCurrentBuffer = true;
+                } else
 #ifdef KWAYLAND_REMOTE_BUFFER_RELEASE_FLAGE_ON
-                qDebug()<< "m_screenCount: "<< m_screenCount << "m_isScreenExtension: " << m_isScreenExtension << screenGeometry << "m_currentScreenBufs[0]->" <<  (m_currentScreenBufs[0] ? "true":"false") << "m_currentScreenBufs[1]->" << (m_currentScreenBufs[1] ? "true":"false");;
                 if (m_screenCount == 1 || !m_isScreenExtension)
                 {
                     if(m_currentScreenBufs[0] == nullptr)
@@ -1093,29 +1131,11 @@ void WaylandIntegration::WaylandIntegrationPrivate::setupRegistry()
                         QtConcurrent::run(this, &WaylandIntegrationPrivate::appendRemoteBuffer);
                     }
                 }else if(m_screenCount == 2 && m_isScreenExtension){
-                    if(screenGeometry.x() == 0 /* && screenGeometry.y() == 0*/) // when two screen not aligned recorder may not record
-                    {
-                        if(m_currentScreenBufs[0] == nullptr)
-                        {
-                            m_isReleaseCurrentBuffer = false;
-                            m_currentScreenRects[0] = screenGeometry;
-                            m_currentScreenBufs[0] = rbuf;
-                            //qDebug() << "m_currentScreenBufs[0] is save! fd:" << rbuf->fd();
-                        }else{
-                            //qDebug() << "m_currentScreenBufs[0] m_isReleaseCurrentBuffer";
-                            m_isReleaseCurrentBuffer = true;
-                        }
-                    }else{
-                        if(m_currentScreenBufs[1] == nullptr)
-                        {
-                            m_isReleaseCurrentBuffer = false;
-                            m_currentScreenBufs[1]  = rbuf;
-                            m_currentScreenRects[1] = screenGeometry;
-                            //qDebug() << "m_currentScreenBufs[1] is save! fd:" << rbuf->fd();
-                        }else{
-                            //qDebug() << "m_currentScreenBufs[1] m_isReleaseCurrentBuffer";
-                            m_isReleaseCurrentBuffer = true;
-                        }
+                    const int slot = m_recordingLayout.isActive() ? outputIndex : (screenGeometry.x() != 0);
+                    m_isReleaseCurrentBuffer = m_currentScreenBufs[slot] != nullptr;
+                    if (!m_isReleaseCurrentBuffer) {
+                        m_currentScreenRects[slot] = screenGeometry;
+                        m_currentScreenBufs[slot] = rbuf;
                     }
                     frameCount++;
                     if((m_currentScreenBufs[0] != nullptr && m_currentScreenBufs[1] != nullptr) &&
@@ -1127,8 +1147,6 @@ void WaylandIntegration::WaylandIntegrationPrivate::setupRegistry()
                     }
                 }
 #else
-                bool flag = false;
-                int screenId = 0;
                 if (m_screenCount == 1 || !m_isScreenExtension)
                 {
                     //抽帧（数据过来60帧，取一半，由于memcpy一帧数据需要30ms，无法满足1s60帧的速度，所以需要抽帧）
@@ -1146,19 +1164,15 @@ void WaylandIntegration::WaylandIntegrationPrivate::setupRegistry()
                     }
                 }
                 else if(m_screenCount == 2 && m_isScreenExtension){
-                    if (frameCount == 0) {
-                        //第一帧画面的坐标不是从（0,0）开始，从第二帧开始取
-                        if (screenGeometry.x() != 0 || screenGeometry.y() != 0) {
-                            frameCount += 1;
-                        }
+                    if (m_recordingLayout.isActive()) {
+                        screenId = outputIndex;
+                        flag = (m_outputFrameCounts[screenId]++ % 2 == 0);
+                    } else {
+                        if (frameCount == 0 && !screenGeometry.topLeft().isNull())
+                            ++frameCount;
+                        screenId = (frameCount % 4 == 1) ? 1 : 0;
+                        flag = (frameCount % 4 == 0) || (frameCount > 1 && frameCount % 4 == 1);
                     }
-                    //抽帧（数据过来60帧，取一半）
-                    if (frameCount % 4 == 0) {
-                        screenId = 0;
-                    } else if ((frameCount - 1) % 4 == 0) {
-                        screenId = 1;
-                    }
-                    flag = (frameCount % 4 == 0) || (((frameCount - 1) != 0) && (frameCount - 1) % 4 == 0);
                     frameCount++;
                     if (flag)
                     {
