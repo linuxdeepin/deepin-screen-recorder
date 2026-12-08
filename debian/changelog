@@ -1,3 +1,11 @@
+deepin-screen-recorder (6.7.5) unstable; urgency=medium
+
+  * chore: Update version to 6.7.5
+  * test: use runtime mosaic button object name
+  * fix: repair Treeland recording session lifecycle
+  * fix(at-spi): add missing AccessibleName for 25 interactive widgets
+
+ -- dengzhongyuan <dengzhongyuan@uniontech.com>  Tue, 08 Dec 2026 21:19:11 +0800
 deepin-screen-recorder (6.7.4) unstable; urgency=medium
 
   * chore: Update version to 6.7.4
