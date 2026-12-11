@@ -32,6 +32,21 @@ ScreenGrabber::ScreenGrabber(QObject *parent) : QObject(parent)
     qCDebug(dsrApp) << "ScreenGrabber initialized.";
 }
 
+// Convert a logical QRect to physical pixels using four-boundary rounding.
+// Instead of independently rounding x/y/width/height (which can produce
+// frames whose right or bottom edges differ by 1px under fractional DPR),
+// we round all four edges (left, top, right, bottom) and derive the
+// dimensions from boundary differences. This guarantees frame-to-frame
+// dimensional consistency for top/bottom/left/right edges.
+static inline QRect toPhysicalRect(const QRect &logical, qreal dpr)
+{
+    int left   = qRound(logical.x() * dpr);
+    int top    = qRound(logical.y() * dpr);
+    int right  = qRound((logical.x() + logical.width()) * dpr);
+    int bottom = qRound((logical.y() + logical.height()) * dpr);
+    return QRect(left, top, right - left, bottom - top);
+}
+
 /**
  * @brief Capture a specified rectangular area of the entire desktop
  * @param ok Output parameter indicating whether the screenshot was successful
@@ -70,12 +85,7 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
 QPixmap ScreenGrabber::grabWaylandScreenshot(bool &ok, const QRect &rect, const qreal devicePixelRatio)
 {
     qCDebug(dsrApp) << "Grabbing Wayland screenshot for rect:" << rect;
-    const QRect recordRect(
-        static_cast<int>(rect.x() * devicePixelRatio),
-        static_cast<int>(rect.y() * devicePixelRatio),
-        static_cast<int>(rect.width() * devicePixelRatio),
-        static_cast<int>(rect.height() * devicePixelRatio)
-    );
+    const QRect recordRect = toPhysicalRect(rect, devicePixelRatio);
     
     QDBusInterface kwinInterface(
         QStringLiteral("org.kde.KWin"),
@@ -236,10 +246,8 @@ QPixmap ScreenGrabber::grabSingleScreen(bool &ok, const QRect &rect, QScreen *sc
     if (!result.isNull()) {
         
         // Calculate expected physical size
-        QSize expectedPhysicalSize = QSize(
-            static_cast<int>(relativeRect.width() * devicePixelRatio),
-            static_cast<int>(relativeRect.height() * devicePixelRatio)
-        );
+        QRect expectedPhysicalRect = toPhysicalRect(relativeRect, devicePixelRatio);
+        QSize expectedPhysicalSize = expectedPhysicalRect.size();
         
         QPixmap correctedResult;
         
@@ -455,8 +463,8 @@ QPixmap ScreenGrabber::grabMultipleScreens(bool &ok, const QRect &rect, const QL
     }
     
     // Create result canvas
-    QPixmap result(static_cast<int>(correctedRect.width() * devicePixelRatio), 
-                   static_cast<int>(correctedRect.height() * devicePixelRatio));
+    QRect physicalCanvas = toPhysicalRect(correctedRect, devicePixelRatio);
+    QPixmap result(physicalCanvas.width(), physicalCanvas.height());
     result.fill(Qt::black);
     result.setDevicePixelRatio(devicePixelRatio);
     
@@ -520,12 +528,7 @@ QPixmap ScreenGrabber::grabMultipleScreens(bool &ok, const QRect &rect, const QL
         
         // Convert to physical coordinates for cropping
         qreal screenDPR = fullScreenCapture.devicePixelRatio();
-        QRect physicalCropRect(
-            static_cast<int>(relativeRect.x() * screenDPR),
-            static_cast<int>(relativeRect.y() * screenDPR),
-            static_cast<int>(relativeRect.width() * screenDPR),
-            static_cast<int>(relativeRect.height() * screenDPR)
-        );
+        QRect physicalCropRect = toPhysicalRect(relativeRect, screenDPR);
         
         // Ensure crop area is within screen bounds
         physicalCropRect = physicalCropRect.intersected(QRect(0, 0, fullScreenCapture.width(), fullScreenCapture.height()));
@@ -609,12 +612,7 @@ QPixmap ScreenGrabber::grabWithXGetImage(bool &ok, const QRect &rect)
             physicalRect = QRect(); 
         } else {
             // 部分区域截图：位置和尺寸都需要×DPR转换为物理坐标
-            physicalRect = QRect(
-                static_cast<int>(rect.x() * realDPR),        // 位置X×DPR
-                static_cast<int>(rect.y() * realDPR),        // 位置Y×DPR
-                static_cast<int>(rect.width() * realDPR),    // 宽度×DPR
-                static_cast<int>(rect.height() * realDPR)    // 高度×DPR
-            );
+            physicalRect = toPhysicalRect(rect, realDPR);
         }
     }
 

@@ -288,23 +288,54 @@ bool PixMergeThread::mergeImageWork(const cv::Mat &image, int imageStatus)
         return false;
     }
 
+    // Canonical size normalization: reject >1px difference in either
+    // width or height, crop both frames to the minimum common size. The
+    // first frame and subsequent frames can differ by 1px in width or height
+    // due to fractional DPR four-boundary rounding. Normalize all four
+    // edges here so downstream detection, matching, fixed-header/footer and
+    // copy logic operates on identical dimensions for both scroll directions.
+    if (!m_curImg.empty()) {
+        if (qAbs(image.cols - m_curImg.cols) > 1) {
+            qCWarning(dsrApp) << "Column dimension mismatch >1px, rejecting frame:"
+                              << "image.cols=" << image.cols
+                              << "m_curImg.cols=" << m_curImg.cols;
+            emit merageError(Failed);
+            return false;
+        }
+        if (qAbs(image.rows - m_curImg.rows) > 1) {
+            qCWarning(dsrApp) << "Row dimension mismatch >1px, rejecting frame:"
+                              << "image.rows=" << image.rows
+                              << "m_curImg.rows=" << m_curImg.rows;
+            emit merageError(Failed);
+            return false;
+        }
+        int canonicalCols = qMin(image.cols, m_curImg.cols);
+        int canonicalRows = qMin(image.rows, m_curImg.rows);
+        if (m_curImg.cols != canonicalCols || m_curImg.rows != canonicalRows) {
+            m_curImg = m_curImg(cv::Rect(0, 0, canonicalCols, canonicalRows)).clone();
+        }
+    }
+    cv::Mat imageNorm = (!m_curImg.empty()
+                         && (image.cols != m_curImg.cols || image.rows != m_curImg.rows))
+        ? image(cv::Rect(0, 0, m_curImg.cols, m_curImg.rows)).clone() : image;
+
     bool isSucess = false;
     switch (imageStatus) {
     case ScrollDown:
         qCDebug(dsrApp) << "Merging image for ScrollDown.";
-        isSucess = splicePictureDown(image);
+        isSucess = splicePictureDown(imageNorm);
         return isSucess;
     case ScrollUp:
         qCDebug(dsrApp) << "Merging image for ScrollUp.";
-        isSucess = splicePictureUp(image);
+        isSucess = splicePictureUp(imageNorm);
         return isSucess;
     case Auto: {
         PictureDirection detected = ScrollDown;
-        if (!detectDirection(image, &detected))
+        if (!detectDirection(imageNorm, &detected))
             return false;
         qCDebug(dsrApp) << "Auto-detected scroll direction:" << detected;
-        return detected == ScrollDown ? splicePictureDown(image)
-                                      : splicePictureUp(image);
+        return detected == ScrollDown ? splicePictureDown(imageNorm)
+                                      : splicePictureUp(imageNorm);
     }
     default:
         qCWarning(dsrApp) << "Invalid image status for merge operation:" << imageStatus;
@@ -316,15 +347,17 @@ int PixMergeThread::getTopFixedHigh(cv::Mat &img1, cv::Mat &img2)
 {
     qCDebug(dsrApp) << "Calculating top fixed height.";
 
-    // 检查图像有效性和尺寸
-    if (img1.empty() || img2.empty() || img1.cols != img2.cols || img1.rows != img2.rows) {
+    // 检查图像有效性和尺寸（允许1px精度误差，兼容分数缩放）
+    if (img1.empty() || img2.empty() || qAbs(img1.cols - img2.cols) > 1 || qAbs(img1.rows - img2.rows) > 1) {
         qCWarning(dsrApp) << "Invalid images for getTopFixedHigh";
         return 0;
     }
 
-    // 计算变化部分
-    for (int i = 0; i < img1.rows; ++i) {
-        for (int j = 0; j < img1.cols; ++j) {
+    // 计算变化部分（按较小尺寸遍历，兼容1px精度误差）
+    int cmpRows = qMin(img1.rows, img2.rows);
+    int cmpCols = qMin(img1.cols, img2.cols);
+    for (int i = 0; i < cmpRows; ++i) {
+        for (int j = 0; j < cmpCols; ++j) {
             if (img1.at<cv::Vec4b>(i, j) != img2.at<cv::Vec4b>(i, j)) {
                 return i;
             }
@@ -337,16 +370,18 @@ int PixMergeThread::getTopFixedHigh(cv::Mat &img1, cv::Mat &img2)
 int PixMergeThread::getBottomFixedHigh(cv::Mat &img1, cv::Mat &img2)
 {
     qCDebug(dsrApp) << "Calculating bottom fixed height.";
-    // 检查图像有效性和尺寸
-    if (img1.empty() || img2.empty() || img1.cols != img2.cols || img1.rows != img2.rows) {
+    // 检查图像有效性和尺寸（允许1px精度误差，兼容分数缩放）
+    if (img1.empty() || img2.empty() || qAbs(img1.cols - img2.cols) > 1 || qAbs(img1.rows - img2.rows) > 1) {
         qCWarning(dsrApp) << "Invalid images for getBottomFixedHigh";
         return 0;
     }
 
-    int rowsCount = img2.rows - 1;
-    // 计算变化部分
-    for (int i = img1.rows - 1; i > 0; i--) {
-        for (int j = 0; j < img1.cols; ++j) {
+    // 计算变化部分（按较小尺寸遍历，兼容1px精度误差）
+    int cmpRows = qMin(img1.rows, img2.rows);
+    int cmpCols = qMin(img1.cols, img2.cols);
+    int rowsCount = cmpRows - 1;
+    for (int i = cmpRows - 1; i > 0; i--) {
+        for (int j = 0; j < cmpCols; ++j) {
             if (img1.at<cv::Vec4b>(i, j) != img2.at<cv::Vec4b>(rowsCount, j)) {
                 qCDebug(dsrApp) << "Found bottom fixed height:" << rowsCount;
                 return rowsCount;
@@ -365,7 +400,7 @@ bool PixMergeThread::detectDirection(const cv::Mat &image, PictureDirection *dir
     if (!direction || m_curImg.empty() || image.empty()
             || image.rows <= TEMPLATE_HEIGHT
             || m_curImg.rows < TEMPLATE_HEIGHT
-            || image.cols != m_curImg.cols) {
+            || qAbs(image.cols - m_curImg.cols) > 1) {
         return false;
     }
 
@@ -383,12 +418,19 @@ bool PixMergeThread::detectDirection(const cv::Mat &image, PictureDirection *dir
 
     auto evaluate = [&](const cv::Mat &tpl, PictureDirection candidateDirection,
                          bool upward) {
-        if (currentGray.rows < tpl.rows || currentGray.cols < tpl.cols)
+        if (currentGray.rows < tpl.rows)
             return;
-        cv::Mat result(currentGray.rows - tpl.rows + 1,
-                       currentGray.cols - tpl.cols + 1,
+        // Crop both to canonical (min) columns to avoid OpenCV assertion when
+        // widths differ by 1px due to fractional DPR rounding.
+        int cmpCols = qMin(currentGray.cols, tpl.cols);
+        cv::Mat curCropped = (currentGray.cols > cmpCols)
+            ? currentGray.colRange(0, cmpCols).clone() : currentGray;
+        cv::Mat tplCropped = (tpl.cols > cmpCols)
+            ? tpl.colRange(0, cmpCols).clone() : tpl;
+        cv::Mat result(curCropped.rows - tplCropped.rows + 1,
+                       curCropped.cols - tplCropped.cols + 1,
                        CV_32FC1);
-        matchTemplate(currentGray, tpl, result, CV_TM_CCOEFF_NORMED);
+        matchTemplate(curCropped, tplCropped, result, CV_TM_CCOEFF_NORMED);
         double minValue = 0.0;
         double maxValue = 0.0;
         cv::Point minLocation;
@@ -456,6 +498,20 @@ bool PixMergeThread::splicePictureUp(const cv::Mat &image)
     cv::Mat image1_gray, image2_gray;
     cvtColor(image, image1_gray, CV_BGR2GRAY);
     cvtColor(m_curImg, image2_gray, CV_BGR2GRAY);
+    // 统一两图宽度到 canonical size，消除 1px 差异导致的
+    // matchTemplate 断言与 copyTo ROI 越界/黑边
+    int canonicalCols = qMin(image1_gray.cols, image2_gray.cols);
+    if (image1_gray.cols != canonicalCols)
+        image1_gray = image1_gray.colRange(0, canonicalCols).clone();
+    if (image2_gray.cols != canonicalCols)
+        image2_gray = image2_gray.colRange(0, canonicalCols).clone();
+    // 统一两图高度到 canonical size，消除 1px 差异导致的
+    // copyTo ROI 越界/黑边
+    int canonicalRows = qMin(image1_gray.rows, image2_gray.rows);
+    if (image1_gray.rows != canonicalRows)
+        image1_gray = image1_gray.rowRange(0, canonicalRows).clone();
+    if (image2_gray.rows != canonicalRows)
+        image2_gray = image2_gray.rowRange(0, canonicalRows).clone();
     /*
      * 取图像2的全部行，1到35列作为模板
      * 这样image1作为原图，temp作为模板图像
@@ -573,6 +629,20 @@ bool PixMergeThread::splicePictureDown(const cv::Mat &image)
     cv::Mat image1_gray, image2_gray;
     cvtColor(m_curImg, image1_gray, CV_BGR2GRAY);
     cvtColor(image, image2_gray, CV_BGR2GRAY);
+    // 统一两图宽度到 canonical size，消除 1px 差异导致的
+    // matchTemplate 断言与 copyTo ROI 越界/黑边
+    int canonicalCols = qMin(image1_gray.cols, image2_gray.cols);
+    if (image1_gray.cols != canonicalCols)
+        image1_gray = image1_gray.colRange(0, canonicalCols).clone();
+    if (image2_gray.cols != canonicalCols)
+        image2_gray = image2_gray.colRange(0, canonicalCols).clone();
+    // 统一两图高度到 canonical size，消除 1px 差异导致的
+    // copyTo ROI 越界/黑边
+    int canonicalRows = qMin(image1_gray.rows, image2_gray.rows);
+    if (image1_gray.rows != canonicalRows)
+        image1_gray = image1_gray.rowRange(0, canonicalRows).clone();
+    if (image2_gray.rows != canonicalRows)
+        image2_gray = image2_gray.rowRange(0, canonicalRows).clone();
     //imwrite("m_curImg.png",m_curImg);
     //imwrite("image.png",image);
     /*
@@ -721,23 +791,31 @@ QRect PixMergeThread::getScrollChangeRectArea(cv::Mat &img1, const cv::Mat &img2
     }
     img1 = qPixmapToCvMat(QPixmap::fromImage(tempImg));
 
-    // 再次检查处理后的图像
-    if (img1.empty() || img1.cols != img2.cols || img1.rows != img2.rows) {
+    // 再次检查处理后的图像（允许1px精度误差，兼容分数缩放）
+    if (img1.empty() || qAbs(img1.cols - img2.cols) > 1 || qAbs(img1.rows - img2.rows) > 1) {
         qCWarning(dsrApp) << "Image dimension mismatch in getScrollChangeRectArea"
                    << "img1:" << img1.cols << "x" << img1.rows 
                    << "img2:" << img2.cols << "x" << img2.rows;
         return QRect(-1, -1, -1, -1);
     }
 
-    int minI = img1.rows;
-    int minJ = img1.cols;
+    // 帧归一化到相同尺寸后再做像素比较，而非仅按 min 维度遍历
+    int cmpRows = qMin(img1.rows, img2.rows);
+    int cmpCols = qMin(img1.cols, img2.cols);
+    if (img1.rows != cmpRows || img1.cols != cmpCols) {
+        img1 = img1(cv::Rect(0, 0, cmpCols, cmpRows)).clone();
+    }
+    cv::Mat img2Norm = (img2.rows != cmpRows || img2.cols != cmpCols)
+        ? img2(cv::Rect(0, 0, cmpCols, cmpRows)).clone() : img2;
+    int minI = cmpRows;
+    int minJ = cmpCols;
     int maxI = 0;
     int maxJ = 0;
     
-    // 计算变化部分
-    for (int i = 0; i < img1.rows; ++i) {
-        for (int j = 0; j < img1.cols; ++j) {
-            if (img1.at<cv::Vec4b>(i, j) != img2.at<cv::Vec4b>(i, j)) {
+    // 计算变化部分（两图已归一化到相同尺寸）
+    for (int i = 0; i < cmpRows; ++i) {
+        for (int j = 0; j < cmpCols; ++j) {
+            if (img1.at<cv::Vec4b>(i, j) != img2Norm.at<cv::Vec4b>(i, j)) {
                 if (i < minI) minI = i;
                 if (j < minJ) minJ = j;
                 if (i > maxI) maxI = i;
@@ -747,7 +825,7 @@ QRect PixMergeThread::getScrollChangeRectArea(cv::Mat &img1, const cv::Mat &img2
     }
     
     // 检查是否找到了有效的变化区域
-    if (minI >= img1.rows || minJ >= img1.cols) {
+    if (minI >= cmpRows || minJ >= cmpCols) {
         qCWarning(dsrApp) << "No changes detected in getScrollChangeRectArea";
         return QRect(-1, -1, -1, -1);
     }

@@ -1857,11 +1857,13 @@ void MainWindow::initScrollShot()
         scrollShotGrabPixmap(m_previewPostion, 5);
     });
 
+#ifdef OCR_SCROLL_FLAGE_ON
     // 链接滚动截图拼接过程中返回的错误状态
     connect(m_scrollShot,
-            SIGNAL(merageError(PixMergeThread::MergeErrorValue)),
+            &ScrollScreenshot::merageError,
             this,
-            SLOT(onScrollShotMerageImgState(PixMergeThread::MergeErrorValue)));
+            &MainWindow::onScrollShotMerageImgState);
+#endif
     // 滚动截图左上角当前图片的大小及位置
     m_scrollShotSizeTips = new TopTips(this);
     m_scrollShotSizeTips->updateTips(QPoint(recordX, recordY), QSize(recordWidth, recordHeight));
