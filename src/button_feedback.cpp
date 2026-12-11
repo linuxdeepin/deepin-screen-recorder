@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Uniontech Software Technology Co.,Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -10,7 +10,6 @@
 
 #include <QPainter>
 #include <QTimer>
-#include <QApplication>
 #include <QBitmap>
 #include <QPaintEvent>
 #include <QDebug>
@@ -127,9 +126,8 @@ void ButtonFeedback::showPressFeedback(int x, int y)
     show();
     repaint();
     QPoint dpos = Utils::getPosWithScreen(QPoint(x, y));
-    qreal devicePixelRatio = qApp->devicePixelRatio();
-    int dx = static_cast<int>(dpos.x() - rect().width() / devicePixelRatio / 2);
-    int dy = static_cast<int>(dpos.y() - rect().height() / devicePixelRatio / 2);
+    int dx = static_cast<int>(dpos.x() - rect().width() / 2);
+    int dy = static_cast<int>(dpos.y() - rect().height() / 2);
     move(dx, dy);
     timer->start(FRAME_RATE);
 }
@@ -141,9 +139,8 @@ void ButtonFeedback::showDragFeedback(int x, int y)
     show();
     repaint();
     QPoint dpos = Utils::getPosWithScreen(QPoint(x, y));
-    qreal devicePixelRatio = qApp->devicePixelRatio();
-    int dx = static_cast<int>(dpos.x() - rect().width() / devicePixelRatio / 2);
-    int dy = static_cast<int>(dpos.y() - rect().height() / devicePixelRatio / 2);
+    int dx = static_cast<int>(dpos.x() - rect().width() / 2);
+    int dy = static_cast<int>(dpos.y() - rect().height() / 2);
     move(dx, dy);
     if (timer->isActive()) {
         timer->stop();
@@ -156,9 +153,8 @@ void ButtonFeedback::showReleaseFeedback(int x, int y)
     show();
     repaint();
     QPoint dpos = Utils::getPosWithScreen(QPoint(x, y));
-    qreal devicePixelRatio = qApp->devicePixelRatio();
-    int dx = static_cast<int>(dpos.x() - rect().width() / devicePixelRatio / 2);
-    int dy = static_cast<int>(dpos.y() - rect().height() / devicePixelRatio / 2);
+    int dx = static_cast<int>(dpos.x() - rect().width() / 2);
+    int dy = static_cast<int>(dpos.y() - rect().height() / 2);
     move(dx, dy);
     timer->start(FRAME_RATE);
 }
