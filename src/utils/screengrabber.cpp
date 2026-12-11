@@ -295,11 +295,23 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
         };
         QPixmap res;
         bool nativeOk = false;
-        // 分数缩放下优先用 ScreenShot2 抓原生分辨率帧，失败回落整桌接口
-        if (!qFuzzyCompare(devicePixelRatio, qreal(qRound(devicePixelRatio)))) {
-            res = grabNativeFramebuffer(nativeOk);
-            if (nativeOk)
+        // 整数和分数倍率都优先取 KWin 原生帧：screenshotFullscreen 在整数倍率下
+        // 也可能只返回逻辑分辨率，再放大到物理尺寸会丢失文字细节。
+        res = grabNativeFramebuffer(nativeOk);
+        if (nativeOk) {
+            const QSize physicalSize(static_cast<int>(rect.width() * devicePixelRatio),
+                                     static_cast<int>(rect.height() * devicePixelRatio));
+            // 逻辑尺寸是取整后的值，乘以 1.75/2.25 等分数倍率可能与原生尺寸相差 1 像素，
+            // 不能按严格相等拒绝，否则会误回退到放大的逻辑分辨率图。
+            if (qAbs(res.width() - physicalSize.width()) > 1
+                    || qAbs(res.height() - physicalSize.height()) > 1) {
+                qWarning() << __FUNCTION__ << __LINE__ << "native framebuffer" << res.size()
+                           << "does not match physical size" << physicalSize;
+                nativeOk = false;
+                res = QPixmap();
+            } else {
                 qDebug() << __FUNCTION__ << __LINE__ << "native framebuffer image" << res.size();
+            }
         }
         if (!nativeOk) {
             bool fullOk = false;
@@ -323,7 +335,7 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
                                  Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
             }
         }
-        return res.copy(recordRect);
+        return res.copy(recordRect.intersected(res.rect()));
     }
 
     QScreen *t_primaryScreen = QGuiApplication::primaryScreen();
@@ -355,10 +367,23 @@ bool ScreenGrabber::quickFullScreenshot()
         screenshot = grabNativeDesktop(nativeOk, t_ratio);
         if (nativeOk)
             qDebug() << "quick fullscreen multi-screen image" << screenshot.size();
-    } else if (!qFuzzyCompare(t_ratio, qreal(qRound(t_ratio)))) {
+    } else {
         screenshot = grabNativeFramebuffer(nativeOk);
-        if (nativeOk)
-            qDebug() << "quick fullscreen native image" << screenshot.size();
+        if (nativeOk) {
+            QRect logicalUnion;
+            for (QScreen *screen : qApp->screens()) {
+                logicalUnion = logicalUnion.united(screen->geometry());
+            }
+            const QSize physicalSize(qRound(logicalUnion.width() * t_ratio),
+                                     qRound(logicalUnion.height() * t_ratio));
+            if (qAbs(screenshot.width() - physicalSize.width()) > 1
+                    || qAbs(screenshot.height() - physicalSize.height()) > 1) {
+                qWarning() << __FUNCTION__ << __LINE__ << "native framebuffer" << screenshot.size()
+                           << "does not match physical size" << physicalSize;
+                nativeOk = false;
+                screenshot = QPixmap();
+            }
+        }
     }
     while (count < 6 && screenshot.isNull()) {
         reply = kwinInterface.call(QStringLiteral("screenshotFullscreen"));
