@@ -592,6 +592,10 @@ qreal Utils::screenFactor(const QScreen *screen)
 
 QPoint Utils::getPosWithScreen(QPoint pos)
 {
+    // 实时缩放（按输出缩放）会话下 WM 下发的事件坐标已是逻辑坐标，无需再次换算
+    if (isWaylandMode && qgetenv("DDE_WAYLAND_OUTPUT_SCALING") == "1")
+        return pos;
+
     QPoint dpos;
     QList<ScreenInfo> screensInfo;
     //获取所有实际屏幕的信息
