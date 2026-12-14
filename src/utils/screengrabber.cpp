@@ -295,11 +295,30 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
         };
         QPixmap res;
         bool nativeOk = false;
-        // 分数缩放下优先用 ScreenShot2 抓原生分辨率帧，失败回落整桌接口
-        if (!qFuzzyCompare(devicePixelRatio, qreal(qRound(devicePixelRatio)))) {
-            res = grabNativeFramebuffer(nativeOk);
-            if (nativeOk)
+        // CaptureActiveScreen 返回整屏原生帧，而 rect 可能是滚动截图等子区域；
+        // 校验和回落缩放都必须以整屏物理尺寸为基准，不能用 rect*dpr。
+        const QScreen *singleScreen = QGuiApplication::primaryScreen();
+        const QRect screenGeom = singleScreen ? singleScreen->geometry() : QRect();
+        const QSize fullPhysical = screenGeom.isValid()
+            ? QSize(qRound(screenGeom.width() * devicePixelRatio),
+                    qRound(screenGeom.height() * devicePixelRatio))
+            : QSize(static_cast<int>(rect.width() * devicePixelRatio),
+                    static_cast<int>(rect.height() * devicePixelRatio));
+        // 整数和分数倍率都优先取 KWin 原生帧：screenshotFullscreen 在整数倍率下
+        // 也可能只返回逻辑分辨率，再放大到物理尺寸会丢失文字细节。
+        res = grabNativeFramebuffer(nativeOk);
+        if (nativeOk) {
+            // 逻辑尺寸是取整后的值，乘以 1.75/2.25 等分数倍率可能与原生尺寸相差 1 像素，
+            // 不能按严格相等拒绝，否则会误回退到放大的逻辑分辨率图。
+            if (qAbs(res.width() - fullPhysical.width()) > 1
+                    || qAbs(res.height() - fullPhysical.height()) > 1) {
+                qWarning() << __FUNCTION__ << __LINE__ << "native framebuffer" << res.size()
+                           << "does not match screen size" << fullPhysical;
+                nativeOk = false;
+                res = QPixmap();
+            } else {
                 qDebug() << __FUNCTION__ << __LINE__ << "native framebuffer image" << res.size();
+            }
         }
         if (!nativeOk) {
             bool fullOk = false;
@@ -314,16 +333,18 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
             // 否则按物理坐标裁剪会越界，越界部分被填黑（保存图片黑底/内容偏左上角的根源）。
             // 整数缩放同样需保证尺寸，否则坐标系不一致。
             // 注意：这里不能用 nativeOk 判断——它已被 grabFullscreenViaKWin 覆写成 true
-            const QSize physicalSize(static_cast<int>(rect.width() * devicePixelRatio),
-                                     static_cast<int>(rect.height() * devicePixelRatio));
-            if (res.size() != physicalSize) {
+            if (res.size() != fullPhysical) {
                 qWarning() << __FUNCTION__ << __LINE__ << "fallback image" << res.size()
-                           << "scaled to physical size" << physicalSize;
-                res = res.scaled(physicalSize.width(), physicalSize.height(),
+                           << "scaled to screen size" << fullPhysical;
+                res = res.scaled(fullPhysical.width(), fullPhysical.height(),
                                  Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
             }
         }
-        return res.copy(recordRect);
+        // 单屏也给预览层提供同一份原生帧，用于按原生像素 1:1 显示。
+        if (frames && nativeOk && !res.isNull() && screenGeom.isValid()) {
+            frames->append(qMakePair(QRect(QPoint(0, 0), screenGeom.size()), res));
+        }
+        return res.copy(recordRect.intersected(res.rect()));
     }
 
     QScreen *t_primaryScreen = QGuiApplication::primaryScreen();
@@ -355,10 +376,23 @@ bool ScreenGrabber::quickFullScreenshot()
         screenshot = grabNativeDesktop(nativeOk, t_ratio);
         if (nativeOk)
             qDebug() << "quick fullscreen multi-screen image" << screenshot.size();
-    } else if (!qFuzzyCompare(t_ratio, qreal(qRound(t_ratio)))) {
+    } else {
         screenshot = grabNativeFramebuffer(nativeOk);
-        if (nativeOk)
-            qDebug() << "quick fullscreen native image" << screenshot.size();
+        if (nativeOk) {
+            QRect logicalUnion;
+            for (QScreen *screen : qApp->screens()) {
+                logicalUnion = logicalUnion.united(screen->geometry());
+            }
+            const QSize physicalSize(qRound(logicalUnion.width() * t_ratio),
+                                     qRound(logicalUnion.height() * t_ratio));
+            if (qAbs(screenshot.width() - physicalSize.width()) > 1
+                    || qAbs(screenshot.height() - physicalSize.height()) > 1) {
+                qWarning() << __FUNCTION__ << __LINE__ << "native framebuffer" << screenshot.size()
+                           << "does not match physical size" << physicalSize;
+                nativeOk = false;
+                screenshot = QPixmap();
+            }
+        }
     }
     while (count < 6 && screenshot.isNull()) {
         reply = kwinInterface.call(QStringLiteral("screenshotFullscreen"));
@@ -371,17 +405,12 @@ bool ScreenGrabber::quickFullScreenshot()
         QThread::msleep(1000);
     }
 
-    if (!reply.isValid() || reply.value().isEmpty()) {
-        qWarning() << "Failed to get fullscreen screenshot:" << reply.error().message();
-        qDebug() << __FUNCTION__ << __LINE__ << "Get Pixmap:" << screenshot.size() << "try failed at " << count << "times";
-        return false;
-    }
-    
+    // 原生抓帧成功时不再要求旧接口的 reply 有效，避免丢掉可用的原生帧。
     QString tempImagePath = reply.value();
-    if (legacy)
+    if (legacy && !screenshot.isNull())
         screenshot = legacyDesktopRegion(screenshot, t_ratio);
     if (screenshot.isNull()) {
-        qWarning() << "Unable to load screenshot file:" << tempImagePath;
+        qWarning() << "Failed to get fullscreen screenshot:" << reply.error().message();
         QFile::remove(tempImagePath);
         return false;
     }

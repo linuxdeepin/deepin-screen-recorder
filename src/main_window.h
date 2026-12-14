@@ -56,6 +56,7 @@
 #include <KF5/KWayland/Client/clientmanagement.h>
 #include <KF5/KWayland/Client/event_queue.h>
 #include <KF5/KWayland/Client/registry.h>
+struct wl_proxy;
 #endif
 #undef Bool
 
@@ -627,6 +628,9 @@ protected:
      */
     QPixmap paintImage();
 
+#ifdef KF5_WAYLAND_FLAGE_ON
+    void showEvent(QShowEvent *event) override;
+#endif
     void paintEvent(QPaintEvent *event) override;
     void resizeBottom(QMouseEvent *event);
     void resizeLeft(QMouseEvent *event);
@@ -852,6 +856,10 @@ private:
 #ifdef KF5_WAYLAND_FLAGE_ON
     PreviewFrames m_previewFrames;
     QPointer<QObject> m_previewLayers;
+    QVector<wl_proxy *> m_previewViewports;
+    wl_proxy *m_previewViewporter = nullptr;
+    bool m_previewViewporterTried = false;
+    bool ensurePreviewViewporter();
     bool showNativePreview(bool visible);
 #endif
     QPixmap m_resultPixmap;

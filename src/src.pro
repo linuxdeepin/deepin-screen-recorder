@@ -80,6 +80,7 @@ QT += dtkgui dtkwidget
 contains( DEFINES, KF5_WAYLAND_FLAGE_ON ) {
     QT += KWaylandClient KI18n
     LIBS += -lepoxy
+    LIBS += -lwayland-client
 }
 TEMPLATE = app
 TARGET = deepin-screen-recorder
@@ -187,6 +188,7 @@ contains( DEFINES, KF5_WAYLAND_FLAGE_ON ) {
     waylandrecord/avinputstream.h \
     utils/waylandscrollmonitor.h \
     waylandrecord/avlibinterface.h \
+    utils/waylandviewporter.h \
 }
 
 SOURCES += main.cpp \
