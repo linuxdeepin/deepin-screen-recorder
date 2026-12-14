@@ -32,6 +32,7 @@
 #include <KWayland/Client/subcompositor.h>
 #include <KWayland/Client/subsurface.h>
 #include <KWayland/Client/surface.h>
+#include "utils/waylandviewporter.h"
 #endif
 #ifdef __cplusplus
 extern "C" {
@@ -2069,9 +2070,9 @@ void MainWindow::initBackground()
     QRect target = m_backgroundRect;
 
 #ifdef KF5_WAYLAND_FLAGE_ON
-    if (Utils::isWaylandMode && m_hasComposite && !isUniformScreenScale()) {
+    if (Utils::isWaylandMode && m_hasComposite) {
         bool ok = false;
-        delete m_previewLayers.data();
+        showNativePreview(false);
         m_backgroundPixmap = m_screenGrabber.grabEntireDesktop(ok, target, m_pixelRatio, &m_previewFrames);
     } else
 #endif
@@ -4029,9 +4030,41 @@ bool MainWindow::saveAction(const QPixmap &pix)
 }
 
 #ifdef KF5_WAYLAND_FLAGE_ON
+bool MainWindow::ensurePreviewViewporter()
+{
+    if (m_previewViewporter)
+        return true;
+    if (m_previewViewporterTried)
+        return false;
+    m_previewViewporterTried = true;
+
+    // 用 KWayland 已建立的连接取 wl_display，避免依赖 Qt 私有 QPA 头。
+    auto *connection = ConnectionThread::fromApplication(this);
+    wl_display *display = connection ? connection->display() : nullptr;
+    if (!display) {
+        qWarning() << "preview viewporter: no wl_display, fallback to existing painting";
+        return false;
+    }
+    m_previewViewporter = WaylandViewporter::bind(display).proxy;
+    if (!m_previewViewporter)
+        qWarning() << "preview viewporter: wp_viewporter unavailable, fallback to existing painting";
+    return m_previewViewporter != nullptr;
+}
+
+void MainWindow::showEvent(QShowEvent *event)
+{
+    DWidget::showEvent(event);
+    if (Utils::isWaylandMode)
+        ensurePreviewViewporter();
+}
+
 bool MainWindow::showNativePreview(bool visible)
 {
     if (!visible) {
+        for (wl_proxy *viewport : m_previewViewports) {
+            WaylandViewporter::destroyViewport(viewport);
+        }
+        m_previewViewports.clear();
         delete m_previewLayers.data();
         return false;
     }
@@ -4066,8 +4099,13 @@ bool MainWindow::showNativePreview(bool visible)
             for (const auto &frame : m_previewFrames) {
                 const QRect &rect = frame.first;
                 const QPixmap &image = frame.second;
-                const int scale = qRound(qreal(image.width()) / rect.width());
-                if (!ready || scale < 1 || image.size() != rect.size() * scale) {
+                if (!rect.isValid() || rect.width() <= 0 || rect.height() <= 0) {
+                    ready = false;
+                    break;
+                }
+                const int scale = rect.width() > 0 ? qRound(qreal(image.width()) / rect.width()) : 0;
+                const bool integerScale = scale >= 1 && image.size() == rect.size() * scale;
+                if (!ready || (!m_previewViewporter && !integerScale)) {
                     ready = false;
                     break;
                 }
@@ -4079,7 +4117,7 @@ bool MainWindow::showNativePreview(bool visible)
                 buffer.toStrongRef()->setUsed(true);
                 auto surface = compositor->createSurface(layers.data());
                 auto layer = surface && surface->isValid()
-                             ? subCompositor->createSubSurface(surface, parentSurface, surface) : nullptr;
+                             ? subCompositor->createSubSurface(surface, parentSurface, layers.data()) : nullptr;
                 if (!layer || !layer->isValid()) {
                     ready = false;
                     break;
@@ -4087,7 +4125,21 @@ bool MainWindow::showNativePreview(bool visible)
                 layer->setPosition(rect.topLeft());
                 layer->placeBelow(parentSurface);
                 surface->setInputRegion(emptyInput.get());
-                surface->setScale(scale);
+                if (m_previewViewporter) {
+                    WaylandViewporter::Viewporter bound;
+                    bound.proxy = m_previewViewporter;
+                    wl_proxy *viewport = WaylandViewporter::getViewport(
+                        bound, static_cast<wl_surface *>(*surface));
+                    if (!viewport) {
+                        ready = false;
+                        break;
+                    }
+                    WaylandViewporter::setSource(viewport, 0, 0, image.width(), image.height());
+                    WaylandViewporter::setDestination(viewport, rect.width(), rect.height());
+                    m_previewViewports.append(viewport);
+                } else {
+                    surface->setScale(scale);
+                }
                 surface->attachBuffer(buffer);
                 surface->damage(QRect(QPoint(), rect.size()));
                 surface->commit(Surface::CommitFlag::None);
@@ -4098,6 +4150,10 @@ bool MainWindow::showNativePreview(bool visible)
             }
         }
     }
+    for (wl_proxy *viewport : m_previewViewports) {
+        WaylandViewporter::destroyViewport(viewport);
+    }
+    m_previewViewports.clear();
     m_previewFrames.clear();
     return false;
 }
@@ -6627,6 +6683,11 @@ void MainWindow::initShapeWidget(QString type)
 void MainWindow::exitApp()
 {
     qInfo() << __FUNCTION__ << __LINE__ << "退出截图录屏！";
+#ifdef KF5_WAYLAND_FLAGE_ON
+    WaylandViewporter::destroyViewporter(m_previewViewporter);
+    m_previewViewporter = nullptr;
+    m_previewViewporterTried = false;
+#endif
     m_initScroll = false; // 保存时关闭滚动截图
     if (m_waylandManualScrollTimer) {
         m_waylandManualScrollTimer->stop();
