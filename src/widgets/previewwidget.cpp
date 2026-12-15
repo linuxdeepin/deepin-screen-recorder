@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -45,6 +45,8 @@ void PreviewWidget::paintEvent(QPaintEvent *event)
     //paint
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
+    // 长图预览是把大图缩小绘制，必须开启图像平滑，否则文字会出现锯齿和摩尔纹
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawImage(rect(), m_currentPix);
 }
 //设置位置状态
@@ -59,12 +61,10 @@ void PreviewWidget::updateImage(const QImage &image)
     int previewWidth = 0; //预览宽度
     int imageHight = int(image.height() / m_screenRatio);
     int imageWidth = int(image.width() / m_screenRatio);
-    bool unchanged = false; //是否高宽不变
     //计算图片缩放后的预览宽高
     if (imageHight <= m_maxHeight && imageWidth <= m_maxWidth) {
         previewHeight = imageHight;
         previewWidth = imageWidth;
-        unchanged = true;
     } else if (imageHight <= m_maxHeight && imageWidth > m_maxWidth) {
         previewHeight = m_maxWidth * imageHight / imageWidth;
         previewWidth = m_maxWidth;
@@ -82,13 +82,14 @@ void PreviewWidget::updateImage(const QImage &image)
     }
     int hightDiff_t = previewHeight - m_previewRect.height(); //高度差
     //判断向上是否超出屏幕外
+    const int screenTop = m_screenRect.isValid() ? m_screenRect.top() : 0;
     int previewY = m_previewRect.y() - hightDiff_t;
-    if (previewY <= 0) {
-        previewY = 0;
+    if (previewY <= screenTop) {
+        previewY = screenTop;
         if (m_StatusPos == INSIDE)
-            previewHeight = m_recordY + m_recordHeight - 20; //设置此时的预览高度=捕捉区域的高度+y轴坐标
+            previewHeight = m_recordY + m_recordHeight - screenTop - 20; //设置此时的预览高度=捕捉区域的高度+y轴坐标
         else
-            previewHeight = m_recordY + m_recordHeight;//设置此时的预览高度=捕捉区域的高度+y轴坐标
+            previewHeight = m_recordY + m_recordHeight - screenTop;//设置此时的预览高度=捕捉区域的高度+y轴坐标
     }
     m_previewRect.setY(previewY); //重新设置y坐标
     m_previewRect.setHeight(previewHeight);//重新设置预览高度
@@ -102,12 +103,15 @@ void PreviewWidget::updateImage(const QImage &image)
     }
     m_previewRect.setWidth(previewWidth);//重新设置预览宽度
     setGeometry(m_previewRect);
-    if (true == unchanged) {//高宽不变,不进行宽高等比缩放
+    // 预览框尺寸是逻辑像素，Qt 在高分屏上按 devicePixelRatio 放大绘制；
+    // 这里直接缩放到物理像素尺寸，避免按逻辑尺寸缩小后又被 Qt 放大导致发虚。
+    const qreal dpr = qMax<qreal>(1.0, devicePixelRatioF());
+    const QSize targetSize(qMax(1, qRound(previewWidth * dpr)),
+                           qMax(1, qRound(previewHeight * dpr)));
+    if (image.size() == targetSize) {
         m_currentPix = image;
     } else {
-        QImage tempImage = image.scaled(previewWidth, previewHeight, Qt::
-                                        KeepAspectRatioByExpanding, Qt::SmoothTransformation);//以预览框的宽高等比例缩放
-        m_currentPix = image;
+        m_currentPix = image.scaled(targetSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     }
     update();
 }
@@ -150,8 +154,11 @@ QRect PreviewWidget::calculatePreviewPosition(int previewWidth, int previewHeigh
     int previewY = m_recordY + m_recordHeight - previewHeight;
     int rightX = m_recordX + m_recordWidth + 20; //根据捕捉区域计算预览向右的起始x
     int leftX = m_recordX - previewWidth - 20; //根据捕捉区域计算预览向左的起始x
-    int rightMargin = m_screenWidth - rightX; //右边距
-    int leftMargin = m_recordX; //左边距
+    const int screenLeft = m_screenRect.isValid() ? m_screenRect.left() : 0;
+    const int screenRight = m_screenRect.isValid()
+            ? (m_screenRect.left() + m_screenRect.width()) : m_screenWidth;
+    int rightMargin = screenRight - rightX; //右边距
+    int leftMargin = m_recordX - screenLeft; //左边距
     //判断位置是左还是右
     if (rightMargin >= leftMargin && rightMargin >= previewWidth + 1) {
         rt.setX(rightX);
@@ -189,4 +196,14 @@ void PreviewWidget::setScreenInfo(int screenWidth, double screenRatio)
 {
     m_screenWidth = screenWidth;
     m_screenRatio = screenRatio;
+}
+
+void PreviewWidget::setScreenGeometry(const QRect &screenRect)
+{
+    if (!screenRect.isValid()) {
+        return;
+    }
+    m_screenRect = screenRect;
+    m_maxWidth = screenRect.width() / 4;
+    m_maxHeight = screenRect.height() * 7 / 10;
 }

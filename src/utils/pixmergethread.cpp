@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Deepin Technology Co., Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -75,6 +75,11 @@ void PixMergeThread::addShotImg(const QPixmap &picture, PictureDirection directi
 {
     if (m_loopTask == false)
         return;
+    // 抓帧失败时不要用空图初始化/污染拼接结果，否则表现为长图突然中断
+    if (picture.isNull() || picture.width() <= 0 || picture.height() <= 0) {
+        qWarning() << "ignore empty scroll frame";
+        return;
+    }
 
     // 计数调试
     ++m_ImageCount;
@@ -125,6 +130,20 @@ void PixMergeThread::setScrollModel(bool isManualScrollMode)
 {
     m_isManualScrollModel = isManualScrollMode;
     //m_lastTime = QDateTime::currentMSecsSinceEpoch();
+}
+
+void PixMergeThread::setDevicePixelRatio(qreal ratio)
+{
+    m_devicePixelRatio = (ratio > 0.0 && ratio <= 10.0) ? ratio : 1.0;
+}
+
+int PixMergeThread::maxImageHeight() const
+{
+    // LONG_IMG_MAX_HEIGHT 是 1 倍缩放下的逻辑长度上限；高分屏每帧是物理像素，
+    // 按缩放比放大上限才能保持相同的可滚动长度，同时给内存占用设硬上限。
+    return qBound(LONG_IMG_MAX_HEIGHT,
+                  qRound(LONG_IMG_MAX_HEIGHT * m_devicePixelRatio),
+                  16000);
 }
 
 void PixMergeThread::clearCurImg()
@@ -224,7 +243,7 @@ int PixMergeThread::getBottomFixedHigh(cv::Mat &img1, cv::Mat &img2)
 bool PixMergeThread::splicePictureUp(const cv::Mat &image)
 {
     // 保存后的最后一张图片不做长度检查
-    if (!m_isLastPixmap && m_curImg.rows > LONG_IMG_MAX_HEIGHT) {
+    if (!m_isLastPixmap && m_curImg.rows > maxImageHeight()) {
         // 拼接超过了最大限度
         emit merageError(MaxHeight);
         return false;
@@ -327,7 +346,7 @@ bool PixMergeThread::splicePictureUp(const cv::Mat &image)
 bool PixMergeThread::splicePictureDown(const cv::Mat &image)
 {
     // 保存后的最后一张图片不做长度检查
-    if (!m_isLastPixmap && m_curImg.rows > LONG_IMG_MAX_HEIGHT) {
+    if (!m_isLastPixmap && m_curImg.rows > maxImageHeight()) {
         // 拼接超过了最大限度
         emit merageError(MaxHeight);
         return false;

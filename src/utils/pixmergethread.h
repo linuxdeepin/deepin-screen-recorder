@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Deepin Technology Co., Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -51,6 +51,11 @@ public:
     void calculateTimeDiff(qint64 time); //计算时间差
     bool isOneWay(); //是否单向
     void setIsLastImg(bool isLastImg); //设置最后一张图片标记
+    /**
+     * @brief 设置实际缩放比，长图高度上限按物理像素换算
+     * @param ratio 真实分数缩放比（如 150% 为 1.5）
+     */
+    void setDevicePixelRatio(qreal ratio);
 protected:
     cv::Mat qPixmapToCvMat(const QPixmap &inPixmap);
     bool mergeImageWork(const cv::Mat &image, int imageStatus = ScrollDown);
@@ -79,6 +84,9 @@ private:
     static const int LONG_IMG_MAX_HEIGHT;
     static const int TEMPLATE_HEIGHT;
     static const int FIRST_FRAME_RETRY_LIMIT;
+    // 当前截图的实际缩放比，用于把逻辑长度上限换算成物理像素上限
+    qreal m_devicePixelRatio = 1.0;
+    int maxImageHeight() const;
 
     //手动截图状态
     //bool m_successfullySplicedUp = false; //向上拼接成功

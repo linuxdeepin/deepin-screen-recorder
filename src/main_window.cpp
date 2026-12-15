@@ -1312,6 +1312,58 @@ void MainWindow::initScreenRecorder()
     m_toolBar->setFocus();
 }
 
+void MainWindow::initScrollShotScreenInfo()
+{
+    const QRect selection(recordX, recordY, recordWidth, recordHeight);
+    m_scrollShotScale = m_pixelRatio;
+    m_scrollShotScreenName.clear();
+    m_scrollShotScreenGeometry = QRect(0, 0, rootWindowRect.width(), rootWindowRect.height());
+    m_scrollShotUsesScreenScale = false;
+
+    if (!Utils::isWaylandMode || m_compactWaylandDesktop || !selection.isValid()) {
+        return;
+    }
+
+    QScreen *targetScreen = nullptr;
+    qint64 bestArea = 0;
+    for (QScreen *screen : QGuiApplication::screens()) {
+        if (!screen) {
+            continue;
+        }
+        const QRect inter = screen->geometry().intersected(selection);
+        const qint64 area = qint64(inter.width()) * inter.height();
+        if (area > bestArea) {
+            bestArea = area;
+            targetScreen = screen;
+        }
+    }
+    if (!targetScreen || bestArea <= 0 || !targetScreen->geometry().contains(selection)) {
+        return;
+    }
+
+    qreal scale = Utils::screenFactor(targetScreen);
+    if (scale <= 0.0) {
+        scale = m_pixelRatio;
+    }
+    m_scrollShotScale = scale;
+    m_scrollShotScreenName = targetScreen->name();
+    m_scrollShotScreenGeometry = targetScreen->geometry();
+    m_scrollShotUsesScreenScale = true;
+}
+
+QPixmap MainWindow::grabScrollShotPixmap(bool &ok, const QRect &rect)
+{
+    ok = false;
+    if (m_scrollShotUsesScreenScale && !m_scrollShotScreenName.isEmpty()) {
+        QPixmap pixmap = m_screenGrabber.grabScreenRect(ok, rect, m_scrollShotScreenName, m_scrollShotScale);
+        if (ok && !pixmap.isNull()) {
+            return pixmap;
+        }
+        qWarning() << "grabScrollShotPixmap: per-screen capture failed, fallback to desktop grab";
+    }
+    return m_screenGrabber.grabEntireDesktop(ok, rect, m_scrollShotScale);
+}
+
 //滚动截图的初始化函数
 void MainWindow::initScrollShot()
 {
@@ -1353,6 +1405,7 @@ void MainWindow::initScrollShot()
     m_repaintSideBar = false;
     m_screenWidth = m_backgroundRect.width();
     m_screenHeight = m_backgroundRect.height();
+    initScrollShotScreenInfo();
     isPressButton = false;
     isReleaseButton = false;
 
@@ -1377,7 +1430,7 @@ void MainWindow::initScrollShot()
     m_sizeTips->hide();
 
     m_scrollShotOffsetXY = 2;
-    m_scrollShotOffsetWH = qRound((m_scrollShotOffsetXY + 1) * m_pixelRatio);
+    m_scrollShotOffsetWH = qRound((m_scrollShotOffsetXY + 1) * m_scrollShotScale);
     qDebug() << "m_scrollShotOffsetXY: " << m_scrollShotOffsetXY << "m_scrollShotOffsetWH: " << m_scrollShotOffsetWH;
     //滚动预览开启初始化
     if (m_previewWidget == nullptr) {
@@ -1388,7 +1441,8 @@ void MainWindow::initScrollShot()
             static_cast<int>(recordHeight)
         };
         m_previewWidget = new PreviewWidget(previewRecordRect, this);
-        m_previewWidget->setScreenInfo(m_screenWidth, m_pixelRatio);
+        m_previewWidget->setScreenInfo(m_screenWidth, m_scrollShotScale);
+        m_previewWidget->setScreenGeometry(m_scrollShotScreenGeometry);
         m_previewWidget->initPreviewWidget();
         //此处只是显示预览框的位置及大小，预览框里面还未添加第一张预览图
         m_previewWidget->show();
@@ -1413,6 +1467,7 @@ void MainWindow::initScrollShot()
     m_scrollShotTip->move(tipPosition);
     //滚动截图的处理类
     m_scrollShot = new ScrollScreenshot(this);
+    m_scrollShot->setDevicePixelRatio(m_scrollShotScale);
     qRegisterMetaType<PixMergeThread::MergeErrorValue>("MergeErrorValue");
     //链接滚动拼接过程显示预览窗口和图片
     connect(m_scrollShot, &ScrollScreenshot::updatePreviewImg, this, &MainWindow::showPreviewWidgetImage);
@@ -1488,71 +1543,32 @@ void MainWindow::initScrollShot()
 QPoint MainWindow::getScrollShotTipPosition()
 {
 #ifdef OCR_SCROLL_FLAGE_ON
-    //const QPoint topLeft = geometry().topLeft();
-    QRect recordRect {
-        static_cast<int>(recordX * m_pixelRatio),
-        static_cast<int>(recordY * m_pixelRatio),
-        static_cast<int>(recordWidth * m_pixelRatio),
-        static_cast<int>(recordHeight * m_pixelRatio)
-    };
+    const QRect selection(recordX, recordY, recordWidth, recordHeight);
+    const QRect screenRect = m_scrollShotScreenGeometry.isValid()
+            ? m_scrollShotScreenGeometry
+            : QRect(0, 0, m_screenWidth, m_screenHeight);
+    const int tipWidth = m_scrollShotTip->width();
+    const int tipHeight = m_scrollShotTip->height();
     int leftTopX = 0, leftTopY = 0;
-    int screenWidth = 0, screenHeight = 0;
-//    int toolbarX = static_cast<int>(m_toolBar->x() * m_pixelRatio);
-    int toolbarY = static_cast<int>(m_toolBar->y() * m_pixelRatio);
-//    int toolbarWidth = static_cast<int>(m_toolBar->width() * m_pixelRatio);
-    int toolbarHeight = static_cast<int>(m_toolBar->height() * m_pixelRatio);
-    //qDebug() << "toolbarX: " << toolbarX << ",toolbarY: " <<toolbarY << "toolbarWidth: " << toolbarWidth << ",toolbarHeight: " << toolbarHeight;
-    //qDebug() << "recordRect.x(): " << recordRect.x() << ",recordRect.y(): " << recordRect.y() << "recordRect.width(): " << recordRect.width() << ",recordRect.height(): " << recordRect.height();
-
-    //获取捕捉区域所在的屏幕
-//    screenWidth = static_cast<int>(m_screenWidth * m_pixelRatio) / m_screenCount; //此方法对于复制屏幕的计算会出现问题
-    screenWidth = static_cast<int>(m_screenWidth * m_pixelRatio);
-    screenHeight = static_cast<int>(m_screenHeight * m_pixelRatio);
-    QRect currnetScreenRect;
-    if (m_screenCount == 1) {
-        screenWidth = static_cast<int>(m_screenWidth * m_pixelRatio);
-        screenHeight = static_cast<int>(m_screenHeight * m_pixelRatio);
-    } else if (m_screenCount > 1) {
-        qDebug() << "m_screenInfo.size(): " << m_screenInfo.size();
-        for (int i = 0; i < m_screenInfo.size(); ++i) {
-            currnetScreenRect = {
-                static_cast<int>(m_screenInfo[i].x),
-                static_cast<int>(m_screenInfo[i].y),
-                static_cast<int>(m_screenInfo[i].width),
-                static_cast<int>(m_screenInfo[i].height)
-            };
-            if (currnetScreenRect.contains(QPoint(recordRect.x(), recordRect.y()))) {
-                screenWidth = static_cast<int>(m_screenInfo[i].width);
-                screenHeight = static_cast<int>(m_screenInfo[i].height);
-                break;
-            }
-        }
-    }
 
     //捕捉区域的宽小于300或者高小于100 则提示内容在屏幕中间且与捕捉区域左上角在一个屏幕
-    if (recordRect.width() < 300 || recordRect.height() < 100) {
-        leftTopX = static_cast<int>(currnetScreenRect.x() + (screenWidth - m_scrollShotTip->width() * m_pixelRatio) / 2);
-        leftTopY = static_cast<int>(currnetScreenRect.y() + (screenHeight - m_scrollShotTip->height() * m_pixelRatio) / 2);
+    if (selection.width() * m_scrollShotScale < 300
+            || selection.height() * m_scrollShotScale < 100) {
+        leftTopX = screenRect.x() + (screenRect.width() - tipWidth) / 2;
+        leftTopY = screenRect.y() + (screenRect.height() - tipHeight) / 2;
     } else {
-        leftTopX = static_cast<int>((recordRect.x()  + (recordRect.width()  - m_scrollShotTip->width() * m_pixelRatio) / 2));
-        //工具栏在捕捉区域内部 ,判断工具栏的四个点是否在内部
+        leftTopX = selection.x() + (selection.width() - tipWidth) / 2;
+        const int toolbarY = m_toolBar->y();
+        const int toolbarHeight = m_toolBar->height();
         if (isToolBarInShotArea()) {
-            //leftTopY = static_cast<int>((recordRect.y() * m_pixelRatio + (recordRect.height() * m_pixelRatio - m_scrollShotTip->height()) / 100 * 97));
-            leftTopY = static_cast<int>(toolbarY + toolbarHeight + 15 * m_pixelRatio);
+            leftTopY = toolbarY + toolbarHeight + 15;
+        } else if (toolbarY > selection.y()) {
+            leftTopY = toolbarY - tipHeight - 15;
         } else {
-            //工具栏在捕捉区域下,且在捕捉区域外部
-            if (toolbarY > recordRect.y()) {
-                leftTopY = static_cast<int>(toolbarY - m_scrollShotTip->height() * m_pixelRatio - 15 * m_pixelRatio);
-            }
-            //工具栏在捕捉区域上,且在捕捉区域外部
-            else {
-                leftTopY = static_cast<int>(toolbarY + toolbarHeight + 15 * m_pixelRatio);
-            }
+            leftTopY = toolbarY + toolbarHeight + 15;
         }
-        //qDebug() << "leftTopX: " << leftTopX << ",leftTopY: " <<leftTopY;
     }
-
-    return QPoint(static_cast<int>(leftTopX / m_pixelRatio), static_cast<int>(leftTopY / m_pixelRatio));
+    return QPoint(leftTopX, leftTopY);
 #else
     return QPoint(0, 0);
 #endif
@@ -1566,7 +1582,7 @@ void MainWindow::showScrollShot()
     bool ok;
     QRect rect(recordX + m_scrollShotOffsetXY, ((recordY == 0) ? 2 : (recordY + m_scrollShotOffsetXY)), recordWidth - m_scrollShotOffsetWH, recordHeight - m_scrollShotOffsetWH);
     //滚动截图截取指定区域的第一张图片
-    m_firstScrollShotImg = m_screenGrabber.grabEntireDesktop(ok, rect, m_pixelRatio);
+    m_firstScrollShotImg = grabScrollShotPixmap(ok, rect);
     //m_firstScrollShotImg.save("m_firstScrollShotImg1.png");
     //预览区域显示当前指定区域的第一张图片
     m_previewWidget->updateImage(m_firstScrollShotImg.toImage());
@@ -1639,10 +1655,10 @@ void MainWindow::showAdjustArea()
 //                       adjustArea.height()
 //                   );
     m_adjustArea = QRect(
-                       static_cast<int>((adjustArea.x() / m_pixelRatio  + recordX)),
-                       static_cast<int>((adjustArea.y() / m_pixelRatio + recordY)),
-                       static_cast<int>(adjustArea.width() / m_pixelRatio),
-                       static_cast<int>(adjustArea.height() / m_pixelRatio)
+                       static_cast<int>((adjustArea.x() / m_scrollShotScale + recordX)),
+                       static_cast<int>((adjustArea.y() / m_scrollShotScale + recordY)),
+                       static_cast<int>(adjustArea.width() / m_scrollShotScale),
+                       static_cast<int>(adjustArea.height() / m_scrollShotScale)
                    );
     update();
 #endif
@@ -1691,7 +1707,7 @@ void MainWindow::scrollShotGrabPixmap(PreviewWidget::PostionStatus previewPostio
             bool ok;
             QRect rect(recordX + m_scrollShotOffsetXY, recordY + m_scrollShotOffsetXY, recordWidth - m_scrollShotOffsetWH, recordHeight - m_scrollShotOffsetWH);
             //抓取捕捉区域图片
-            QPixmap img = m_screenGrabber.grabEntireDesktop(ok, rect, m_pixelRatio);
+            QPixmap img = grabScrollShotPixmap(ok, rect);
             //滚动截图处理类进行图片的拼接
             m_scrollShot->addPixmap(img, direction);
             if (m_previewWidget)
@@ -1710,7 +1726,7 @@ void MainWindow::scrollShotGrabPixmap(PreviewWidget::PostionStatus previewPostio
         bool ok;
         QRect rect(recordX + m_scrollShotOffsetXY, recordY + m_scrollShotOffsetXY, recordWidth - m_scrollShotOffsetWH, recordHeight - m_scrollShotOffsetWH);
         //抓取捕捉区域图片
-        QPixmap img = m_screenGrabber.grabEntireDesktop(ok, rect, m_pixelRatio);
+        QPixmap img = grabScrollShotPixmap(ok, rect);
         //滚动截图处理类进行图片的拼接
         m_scrollShot->addPixmap(img, direction);
     }
@@ -1749,7 +1765,7 @@ void MainWindow::showPreviewWidgetImage(QImage img)
     if (m_isSaveScrollShot) {
         return;
     }
-    m_scrollShotSizeTips ->updateTips(QPoint(recordX, recordY), QSize(int(img.width() / m_pixelRatio + 2), int(img.height() / m_pixelRatio + 2)));
+    m_scrollShotSizeTips ->updateTips(QPoint(recordX, recordY), QSize(int(img.width() / m_scrollShotScale + 2), int(img.height() / m_scrollShotScale + 2)));
     m_previewWidget->updateImage(img);
 #endif
 }
@@ -3546,7 +3562,7 @@ void MainWindow::saveScreenShot()
         qDebug() << "滚动截图模式下保存图片";
         bool ok;
         QRect rect(recordX + m_scrollShotOffsetXY, recordY + m_scrollShotOffsetXY, recordWidth - m_scrollShotOffsetWH, recordHeight - m_scrollShotOffsetWH);
-        QPixmap img = m_screenGrabber.grabEntireDesktop(ok, rect, m_pixelRatio); // 抓取当前捕捉区域图片
+        QPixmap img = grabScrollShotPixmap(ok, rect); // 抓取当前捕捉区域图片
         m_scrollShot->addLastPixmap(img);
         m_resultPixmap = QPixmap::fromImage(m_scrollShot->savePixmap());
         if (m_resultPixmap.isNull()) {
@@ -5372,13 +5388,16 @@ void MainWindow::onKeyboardRelease(unsigned char keyCode)
 void MainWindow::scrollShotMouseClickEvent(int x, int y)
 {
 #ifdef OCR_SCROLL_FLAGE_ON
+    // Wayland 事件坐标已是逻辑坐标，直接与控件逻辑坐标比较；
+    // X11 XRecord 上报的是根窗口物理坐标，需乘缩放比后再比较。
+    const bool waylandMode = Utils::isWaylandMode;
     //将当前捕捉区域画为一个矩形
-    QRect scrollShotRect {
-        static_cast<int>(recordX * m_pixelRatio),
-        static_cast<int>(recordY * m_pixelRatio),
-        static_cast<int>(recordWidth * m_pixelRatio),
-        static_cast<int>(recordHeight * m_pixelRatio)
-    };
+    QRect scrollShotRect = waylandMode
+            ? QRect(recordX, recordY, recordWidth, recordHeight)
+            : QRect(static_cast<int>(recordX * m_pixelRatio),
+                    static_cast<int>(recordY * m_pixelRatio),
+                    static_cast<int>(recordWidth * m_pixelRatio),
+                    static_cast<int>(recordHeight * m_pixelRatio));
 
     //当前鼠标点击的点
     QPoint mouseClickPoint(x, y);
@@ -5388,31 +5407,33 @@ void MainWindow::scrollShotMouseClickEvent(int x, int y)
             (m_scrollShotTip->getTipType() == TipType::ErrorScrollShotTip ||
              m_scrollShotTip->getTipType() == TipType::InvalidAreaShotTip)) {
         //滚动截图的提示
-        QRect scrollShotTipRect {
-            static_cast<int>(m_scrollShotTip->x() * m_pixelRatio),
-            static_cast<int>(m_scrollShotTip->y() * m_pixelRatio),
-            static_cast<int>(m_scrollShotTip->width() * m_pixelRatio),
-            static_cast<int>(m_scrollShotTip->height() * m_pixelRatio)
-        };
+        QRect scrollShotTipRect = waylandMode
+                ? QRect(m_scrollShotTip->x(), m_scrollShotTip->y(),
+                        m_scrollShotTip->width(), m_scrollShotTip->height())
+                : QRect(static_cast<int>(m_scrollShotTip->x() * m_pixelRatio),
+                        static_cast<int>(m_scrollShotTip->y() * m_pixelRatio),
+                        static_cast<int>(m_scrollShotTip->width() * m_pixelRatio),
+                        static_cast<int>(m_scrollShotTip->height() * m_pixelRatio));
         //点击的位置在滚动截图的提示框内部，滚动截图不响应此时的点击事件
         if (scrollShotTipRect.contains(mouseClickPoint)) {
             return;
         }
     }
     //将当前工具栏画为一个矩形
-    QRect toolBarRect {
-        static_cast<int>(m_toolBar->x() * m_pixelRatio),
-        static_cast<int>(m_toolBar->y() * m_pixelRatio),
-        static_cast<int>(m_toolBar->width() * m_pixelRatio),
-        static_cast<int>(m_toolBar->height() * m_pixelRatio)
-    };
+    QRect toolBarRect = waylandMode
+            ? QRect(m_toolBar->x(), m_toolBar->y(), m_toolBar->width(), m_toolBar->height())
+            : QRect(static_cast<int>(m_toolBar->x() * m_pixelRatio),
+                    static_cast<int>(m_toolBar->y() * m_pixelRatio),
+                    static_cast<int>(m_toolBar->width() * m_pixelRatio),
+                    static_cast<int>(m_toolBar->height() * m_pixelRatio));
     //选项的下拉菜单画为一个矩形
-    QRect shotOptionRect{
-        static_cast<int>(m_toolBar->getShotOptionRect().x() * m_pixelRatio),
-        static_cast<int>(m_toolBar->getShotOptionRect().y() * m_pixelRatio),
-        static_cast<int>(m_toolBar->getShotOptionRect().width() * m_pixelRatio),
-        static_cast<int>(m_toolBar->getShotOptionRect().height() * m_pixelRatio)
-    };
+    const QRect optionRect = m_toolBar->getShotOptionRect();
+    QRect shotOptionRect = waylandMode
+            ? optionRect
+            : QRect(static_cast<int>(optionRect.x() * m_pixelRatio),
+                    static_cast<int>(optionRect.y() * m_pixelRatio),
+                    static_cast<int>(optionRect.width() * m_pixelRatio),
+                    static_cast<int>(optionRect.height() * m_pixelRatio));
     //判断当前点击的点是否在工具栏或截图保存按钮上（当工具栏或截图保存按钮在捕捉区域内部时会进入）,滚动截图不响应此时的点击事件
     if (toolBarRect.contains(mouseClickPoint) || shotOptionRect.contains(mouseClickPoint)) {
         return;

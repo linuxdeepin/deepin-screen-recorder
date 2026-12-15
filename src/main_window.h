@@ -1153,6 +1153,13 @@ private:
      * @brief m_scrollShotOffsetXY 滚动截图时截图区域的左上角坐标偏移量，防止滚动截图时截到捕捉区域的虚线框
      */
     int m_scrollShotOffsetXY =0;
+    // 滚动截图选区所在屏的信息；多屏混缩放下按该屏真实比例采集和预览
+    qreal m_scrollShotScale = 1.0;
+    QRect m_scrollShotScreenGeometry;
+    QString m_scrollShotScreenName;
+    bool m_scrollShotUsesScreenScale = false;
+    void initScrollShotScreenInfo();
+    QPixmap grabScrollShotPixmap(bool &ok, const QRect &rect);
 
     /**
      * @brief m_isSaveClipboard 是否已经保存到剪切板

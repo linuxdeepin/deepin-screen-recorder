@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Deepin Technology Co., Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -46,6 +46,7 @@ public:
     void setScrollModel(bool model); //设置滚动模式，先设置滚动模式，再添加图片
     QRect getInvalidArea();//获取调整区域
     void setTimeAndCalculateTimeDiff(qint64 time); //设置时间并计算时间差
+    void setDevicePixelRatio(qreal ratio); //按选区所在屏的实际采集比例设置拼接线程参数
 signals:
     void getOneImg();
     void updatePreviewImg(QImage img);
