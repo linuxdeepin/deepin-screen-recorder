@@ -174,7 +174,74 @@ static QPixmap legacyDesktopRegion(const QPixmap &frame, qreal scale, const QRec
 // 改用 ScreenShot2 接口按 native-resolution 抓取完整原生帧
 QPixmap ScreenGrabber::grabNativeFramebuffer(bool &ok)
 {
+    // 优先按输出名抓取：多输出或焦点切换时 CaptureActiveScreen 可能取到
+    // 非目标屏幕；部分 KWin 版本只实现 CaptureActiveScreen，故保留回退。
+    QScreen *screen = QGuiApplication::primaryScreen();
+    if (screen && !screen->name().isEmpty()) {
+        bool screenOk = false;
+        QPixmap native = callScreenShot2(QStringLiteral("CaptureScreen"),
+                                         QVariantList{QVariant(screen->name())}, screenOk);
+        if (screenOk && !native.isNull()) {
+            ok = true;
+            return native;
+        }
+        qWarning() << "CaptureScreen failed for primary screen" << screen->name()
+                   << ", fallback to CaptureActiveScreen";
+    }
     return callScreenShot2(QStringLiteral("CaptureActiveScreen"), QVariantList(), ok);
+}
+
+QPixmap ScreenGrabber::grabScreenRect(bool &ok, const QRect &rect, const QString &screenName, const qreal screenScale)
+{
+    ok = false;
+    if (!Utils::isWaylandMode || screenName.isEmpty() || screenScale <= 0.0 || !rect.isValid()) {
+        return QPixmap();
+    }
+
+    QScreen *targetScreen = nullptr;
+    for (QScreen *screen : qApp->screens()) {
+        if (screen && screen->name() == screenName) {
+            targetScreen = screen;
+            break;
+        }
+    }
+    if (!targetScreen) {
+        return QPixmap();
+    }
+
+    const QRect screenGeom = targetScreen->geometry();
+    // 跨屏选区不走单屏原生裁剪，由调用方回落到整桌抓取路径
+    if (!screenGeom.contains(rect)) {
+        return QPixmap();
+    }
+
+    bool nativeOk = false;
+    QPixmap native = callScreenShot2(QStringLiteral("CaptureScreen"),
+                                     QVariantList{QVariant(screenName)}, nativeOk);
+    if (!nativeOk || native.isNull()) {
+        qWarning() << "grabScreenRect: CaptureScreen failed for" << screenName;
+        return QPixmap();
+    }
+
+    const QSize fullPhysical(qRound(screenGeom.width() * screenScale),
+                             qRound(screenGeom.height() * screenScale));
+    if (qAbs(native.width() - fullPhysical.width()) > 1
+            || qAbs(native.height() - fullPhysical.height()) > 1) {
+        qWarning() << "grabScreenRect: native frame size mismatch" << native.size() << fullPhysical;
+        return QPixmap();
+    }
+
+    const QRect localRect = rect.translated(-screenGeom.topLeft());
+    const QRect cropRect(static_cast<int>(localRect.x() * screenScale),
+                         static_cast<int>(localRect.y() * screenScale),
+                         static_cast<int>(localRect.width() * screenScale),
+                         static_cast<int>(localRect.height() * screenScale));
+    QPixmap result = native.copy(cropRect.intersected(native.rect()));
+    if (result.isNull()) {
+        return QPixmap();
+    }
+    ok = true;
+    return result;
 }
 
 /**
@@ -284,7 +351,7 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
                 static_cast<int>(rect.width() * devicePixelRatio),
                 static_cast<int>(rect.height() * devicePixelRatio)
             };
-            return canvas.copy(recordRect);
+            return canvas.copy(recordRect.intersected(canvas.rect()));
         }
 
         QRect recordRect {

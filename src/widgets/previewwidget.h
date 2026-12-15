@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -33,6 +33,8 @@ public:
     QRect calculatePreviewPosition(int previewWidth, int previewHeight);
     //设置屏幕宽度
     void setScreenInfo(int screenWidth, double screenRatio);
+    //设置预览目标屏幕的逻辑矩形，用于确定预览最大尺寸和活动边界
+    void setScreenGeometry(const QRect &screenRect);
     //初始化预览位置大小
     void initPreviewWidget();
 
@@ -63,6 +65,7 @@ private:
     int m_recordX = 0;//捕捉区域x坐标
     int m_recordY = 0;//捕捉区域y坐标
     int m_screenWidth = 0;//屏幕宽度
+    QRect m_screenRect; //预览目标屏幕的逻辑矩形
     double m_screenRatio = 1.0;//屏幕比率
 
 };

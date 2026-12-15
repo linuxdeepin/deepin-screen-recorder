@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Deepin Technology Co., Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -52,6 +52,8 @@ ScrollScreenshot::ScrollScreenshot(QObject *parent)  : QObject(parent)
     });
 
     m_PixMerageThread = new PixMergeThread(this);
+    // 长图上限按实际缩放比换算，避免高分屏下可滚动长度被物理像素上限截短
+    m_PixMerageThread->setDevicePixelRatio(Utils::devicePixelRatioF());
     connect(m_PixMerageThread, SIGNAL(updatePreviewImg(QImage)), this, SIGNAL(updatePreviewImg(QImage)));
     connect(m_PixMerageThread, SIGNAL(merageError(PixMergeThread::MergeErrorValue)), this, SLOT(merageImgState(PixMergeThread::MergeErrorValue)));
     connect(m_PixMerageThread, &PixMergeThread::invalidAreaError, this, &ScrollScreenshot::merageInvalidArea);
@@ -154,6 +156,13 @@ QRect ScrollScreenshot::getInvalidArea()
 void ScrollScreenshot::setTimeAndCalculateTimeDiff(qint64 time)
 {
     m_PixMerageThread->calculateTimeDiff(time);
+}
+
+void ScrollScreenshot::setDevicePixelRatio(qreal ratio)
+{
+    if (m_PixMerageThread) {
+        m_PixMerageThread->setDevicePixelRatio(ratio);
+    }
 }
 
 

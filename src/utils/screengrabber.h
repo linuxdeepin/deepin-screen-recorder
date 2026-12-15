@@ -8,6 +8,7 @@
 
 #include <QObject>
 #include <QPixmap>
+#include <QString>
 #include <QVector>
 
 using PreviewFrames = QVector<QPair<QRect, QPixmap>>;
@@ -18,6 +19,12 @@ class ScreenGrabber : public QObject
 public:
     explicit ScreenGrabber(QObject *parent = nullptr);
     QPixmap grabEntireDesktop(bool &ok, const QRect &rect, const qreal devicePixelRatio, PreviewFrames *frames = nullptr);
+
+    /**
+     * @brief Wayland 按指定输出抓取原生帧并裁剪逻辑选区 rect。
+     *        用于双屏混缩放下按选区所在屏的原生比例抓帧，避免统一画布缩放。
+     */
+    QPixmap grabScreenRect(bool &ok, const QRect &rect, const QString &screenName, const qreal screenScale);
 
     /**
      * @brief 通过 KWin ScreenShot2 接口按 native-resolution 抓取当前激活屏的
