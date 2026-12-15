@@ -114,6 +114,14 @@ tepsi simgesine tıklayın ya da kısayola yeniden basın</translation>
         <source>Open Folder</source>
         <translation>Klasör Aç</translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
@@ -136,6 +144,10 @@ tepsi simgesine tıklayın ya da kısayola yeniden basın</translation>
         <source>Pin Screenshots</source>
         <translation>Ekran Görüntülerini Sabitle</translation>
     </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
@@ -149,6 +161,17 @@ tepsi simgesine tıklayın ya da kısayola yeniden basın</translation>
     </message>
 </context>
 <context>
+    <name>RecordIconWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished">Ekran Görüntüsü</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation type="unfinished">Kaydediyor</translation>
+    </message>
+</context>
+<context>
     <name>RecordProcess</name>
     <message>
         <source>View</source>
@@ -159,16 +182,16 @@ tepsi simgesine tıklayın ya da kısayola yeniden basın</translation>
         <translation>Kayıt tamamlandı</translation>
     </message>
     <message>
-        <source>Saved to %1</source>
-        <translation>Şuraya kaydedildi %1</translation>
-    </message>
-    <message>
         <source>Record</source>
         <translation>Kayıt</translation>
     </message>
     <message>
         <source>Open Folder</source>
         <translation>Klasör Aç</translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
+        <translation type="unfinished">Ekran Alıntısı</translation>
     </message>
 </context>
 <context>
@@ -409,6 +432,14 @@ tepsi simgesine tıklayın ya da kısayola yeniden basın</translation>
     </message>
 </context>
 <context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
@@ -611,6 +642,13 @@ tepsi simgesine tıklayın ya da kısayola yeniden basın</translation>
     <message>
         <source>Exit</source>
         <translation>Çıkış</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

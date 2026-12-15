@@ -114,6 +114,14 @@ klikoni ikonën e panelit, ose rishtypni shkurtoren</translation>
         <source>Open Folder</source>
         <translation>Hapni Dosje</translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
@@ -136,6 +144,10 @@ klikoni ikonën e panelit, ose rishtypni shkurtoren</translation>
         <source>Pin Screenshots</source>
         <translation>Fiksoni Foto Ekrani</translation>
     </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
@@ -149,6 +161,17 @@ klikoni ikonën e panelit, ose rishtypni shkurtoren</translation>
     </message>
 </context>
 <context>
+    <name>RecordIconWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished">Foto ekrani</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation type="unfinished">Regjistrim</translation>
+    </message>
+</context>
+<context>
     <name>RecordProcess</name>
     <message>
         <source>View</source>
@@ -159,16 +182,16 @@ klikoni ikonën e panelit, ose rishtypni shkurtoren</translation>
         <translation>Regjistrimi përfundoi</translation>
     </message>
     <message>
-        <source>Saved to %1</source>
-        <translation>U ruajt te %1</translation>
-    </message>
-    <message>
         <source>Record</source>
         <translation>Regjistroje</translation>
     </message>
     <message>
         <source>Open Folder</source>
         <translation>Hapni Dosje</translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
+        <translation type="unfinished">Regjistrim Ekrani</translation>
     </message>
 </context>
 <context>
@@ -409,6 +432,14 @@ klikoni ikonën e panelit, ose rishtypni shkurtoren</translation>
     </message>
 </context>
 <context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
@@ -611,6 +642,13 @@ klikoni ikonën e panelit, ose rishtypni shkurtoren</translation>
     <message>
         <source>Exit</source>
         <translation>Dil</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

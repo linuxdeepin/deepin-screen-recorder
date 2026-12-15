@@ -114,6 +114,14 @@ atau klik pintasan sekali lagi untuk hentikan rakaman</translation>
         <source>Open Folder</source>
         <translation>Buka Folder</translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
@@ -136,6 +144,10 @@ atau klik pintasan sekali lagi untuk hentikan rakaman</translation>
         <source>Pin Screenshots</source>
         <translation>Cemat Tangkap Layar</translation>
     </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
@@ -149,6 +161,17 @@ atau klik pintasan sekali lagi untuk hentikan rakaman</translation>
     </message>
 </context>
 <context>
+    <name>RecordIconWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished">Tangkap Layar</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation type="unfinished">Rakaman</translation>
+    </message>
+</context>
+<context>
     <name>RecordProcess</name>
     <message>
         <source>View</source>
@@ -159,16 +182,16 @@ atau klik pintasan sekali lagi untuk hentikan rakaman</translation>
         <translation>Rakaman selesai</translation>
     </message>
     <message>
-        <source>Saved to %1</source>
-        <translation>Disimpan ke %1</translation>
-    </message>
-    <message>
         <source>Record</source>
         <translation>Rakam</translation>
     </message>
     <message>
         <source>Open Folder</source>
         <translation>Buka Folder</translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
+        <translation type="unfinished">Tangkap Skrin</translation>
     </message>
 </context>
 <context>
@@ -409,6 +432,14 @@ atau klik pintasan sekali lagi untuk hentikan rakaman</translation>
     </message>
 </context>
 <context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
@@ -611,6 +642,13 @@ atau klik pintasan sekali lagi untuk hentikan rakaman</translation>
     <message>
         <source>Exit</source>
         <translation>Keluar</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
