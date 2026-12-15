@@ -379,7 +379,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="36"/>
         <source>Full screenshot</source>
-        <translation>Helbildsskärmbild</translation>
+        <translation>Skärmbild av hela skärmen</translation>
     </message>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="37"/>
@@ -535,7 +535,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="67"/>
         <source>Display shortcuts</source>
-        <translation>Visa snabbkommandon</translation>
+        <translation>Visa kortkommandon</translation>
     </message>
 </context>
 <context>
@@ -947,7 +947,7 @@ Håll ner Shift för att rita en vertikal eller horisontell pil</translation>
     <message>
         <location filename="../src/widgets/toptips.cpp" line="49"/>
         <source> Adjust the recording area within %1*%2 to get better video effect</source>
-        <translation>Justera inspelningsområdet inom %1*%2 för att få bättre videoeffekt</translation>
+        <translation> Justera inspelningsområdet inom %1*%2 för bättre videokvalitet</translation>
     </message>
 </context>
 <context>
