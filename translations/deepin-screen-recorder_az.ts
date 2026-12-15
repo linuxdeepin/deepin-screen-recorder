@@ -1,4 +1,6 @@
-<?xml version="1.0" ?><!DOCTYPE TS><TS version="2.1" language="az">
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="az">
 <context>
     <name>CountdownTooltip</name>
     <message>
@@ -112,6 +114,14 @@ və ya qısayolu yenidən basaraaq yazıkmanı dayandırın</translation>
         <source>Open Folder</source>
         <translation>Qovluğu açın</translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
@@ -134,6 +144,32 @@ və ya qısayolu yenidən basaraaq yazıkmanı dayandırın</translation>
         <source>Pin Screenshots</source>
         <translation>Ekran şəkllərini sancaqlayın</translation>
     </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>QuickPanelWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished">Ekran şəkli</translation>
+    </message>
+    <message>
+        <source>Record</source>
+        <translation type="unfinished">Yazmaq</translation>
+    </message>
+</context>
+<context>
+    <name>RecordIconWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished">Ekran şəkli</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation type="unfinished">Qeyd aparılır</translation>
+    </message>
 </context>
 <context>
     <name>RecordProcess</name>
@@ -146,16 +182,16 @@ və ya qısayolu yenidən basaraaq yazıkmanı dayandırın</translation>
         <translation>Yazılma başa çatdı</translation>
     </message>
     <message>
-        <source>Saved to %1</source>
-        <translation>%1 qovluğunda saxlamaq</translation>
-    </message>
-    <message>
         <source>Record</source>
         <translation>Yazmaq</translation>
     </message>
     <message>
         <source>Open Folder</source>
         <translation>Qovluğu açın</translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
+        <translation type="unfinished">Ekran şəkli çəkmək</translation>
     </message>
 </context>
 <context>
@@ -373,12 +409,15 @@ və ya qısayolu yenidən basaraaq yazıkmanı dayandırın</translation>
 <context>
     <name>ShotStartPlugin</name>
     <message>
-        <source>Screen Capture</source>
-        <translation>Ekran şəkli çəkmək</translation>
-    </message>
-    <message>
         <source>Screenshot</source>
         <translation>Ekran şəkli</translation>
+    </message>
+</context>
+<context>
+    <name>ShotStartRecordPlugin</name>
+    <message>
+        <source>Record</source>
+        <translation type="unfinished">Yazmaq</translation>
     </message>
 </context>
 <context>
@@ -390,6 +429,14 @@ və ya qısayolu yenidən basaraaq yazıkmanı dayandırın</translation>
     <message>
         <source>Mosaic</source>
         <translation>Mozaika</translation>
+    </message>
+</context>
+<context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -595,6 +642,13 @@ və ya qısayolu yenidən basaraaq yazıkmanı dayandırın</translation>
     <message>
         <source>Exit</source>
         <translation>Çıxış</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

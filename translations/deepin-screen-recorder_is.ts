@@ -1,24 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE TS>
-<TS version="2.1" language="pt_BR">
+<TS version="2.1" language="is">
 <context>
     <name>CountdownTooltip</name>
     <message>
         <source>Click the tray icon 
 or press the shortcut again to stop recording</source>
-        <translation>Para finalizar a gravação
-clique no ícone da bandeja ou use o atalho</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Do not rotate your screen during recording</source>
-        <translation>Não gire a tela durante a gravação</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>IconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation>Capturar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Recording</source>
@@ -29,82 +28,82 @@ clique no ícone da bandeja ou use o atalho</translation>
     <name>MainToolWidget</name>
     <message>
         <source>Record</source>
-        <translation>Gravar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Screenshot</source>
-        <translation>Capturar</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <source>Screen Capture</source>
-        <translation>Captura de Tela</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save failed. Please save it in your home directory.</source>
-        <translation>Falha ao salvar. Salve-o no diretório pessoal.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>View</source>
-        <translation>Visualizar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Screenshot finished</source>
-        <translation>Captura concluída</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>PNG (*.png);;JPEG (*.jpg *.jpeg);;BMP (*.bmp)</source>
-        <translation>PNG (*.png);;JPEG (*.jpg *.jpeg);;BMP (*.bmp)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>JPEG (*.jpg *.jpeg);;PNG (*.png);;BMP (*.bmp)</source>
-        <translation>JPEG (*.jpg *.jpeg);;PNG (*.png);;BMP (*.bmp)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>BMP (*.bmp);;JPEG (*.jpg *.jpeg);;PNG (*.png)</source>
-        <translation>BMP (*.bmp);;JPEG (*.jpg *.jpeg);;PNG (*.png)</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>select-area</source>
-        <translation>select-area</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save</source>
-        <translation>Salvar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Saved to %1</source>
-        <translation>Salvo em %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>Ignorar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Clipboard</source>
-        <translation>Área de Transferência</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Saving the screen recording file, please wait...</source>
-        <translation>Salvando o arquivo de gravação da tela, aguarde...</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>As the window effect is disabled during the process, the recording has to be stopped</source>
-        <translation>O efeito janela será desativado durante o processo; e a gravação deverá ser interrompida</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Screenshot</source>
-        <translation>Capturar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Screenshot failed.</source>
-        <translation>A captura de tela falhou.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Scrollshot</source>
-        <translation>Tela de rolagem</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Pin Screenshots</source>
@@ -114,20 +113,28 @@ clique no ícone da bandeja ou use o atalho</translation>
         <source>Open Folder</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
     <message>
         <source>Undo</source>
-        <translation>Desfazer</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save</source>
-        <translation>Salvar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation>Sair</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -136,38 +143,53 @@ clique no ícone da bandeja ou use o atalho</translation>
         <source>Pin Screenshots</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Capturar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Gravar</translation>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>RecordIconWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>RecordProcess</name>
     <message>
         <source>View</source>
-        <translation>Visualizar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Recording finished</source>
-        <translation>Gravação concluída</translation>
-    </message>
-    <message>
-        <source>Saved to %1</source>
-        <translation>Salvo em %1</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Record</source>
-        <translation>Gravar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Open Folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -175,204 +197,204 @@ clique no ícone da bandeja ou use o atalho</translation>
     <name>Screenshot</name>
     <message>
         <source>Screen Capture will start in %1 seconds</source>
-        <translation>A captura iniciará em %1s</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ScrollShotTip</name>
     <message>
         <source>Get help.</source>
-        <translation>Obter ajuda.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Failed to take a continuous screenshot.</source>
-        <translation>Falha ao fazer uma captura de tela completa.</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reached the bottom of the scroll area</source>
-        <translation>Atingiu a parte inferior da área de rolagem</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Reached the maximum length</source>
-        <translation>Atingiu o comprimento máximo</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>adjust the capture area</source>
-        <translation>ajustar a área de captura</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Scroll your mouse wheel or click to take a scrolling screenshot</source>
-        <translation>Role a roda do mouse ou clique para fazer uma captura de tela completa</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Slow down the scrolling speed</source>
-        <translation>Diminuir a velocidade de rolagem</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Invalid area, click to </source>
-        <translation>Área inválida, clique para </translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ShapesWidget</name>
     <message>
         <source>Input text here</source>
-        <translation>Insira o texto aqui</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>Shortcut</name>
     <message>
         <source>Start/Screenshot</source>
-        <translation>Capturar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exit/Save</source>
-        <translation>Sair/Salvar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Size Adjustment</source>
-        <translation>Ajuste de Tamanho</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Settings</source>
-        <translation>Configurações</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Quick start</source>
-        <translation>Início rápido</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Window screenshot</source>
-        <translation>Capturar janela</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Delay screenshot</source>
-        <translation>Atrasar captura</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Full screenshot</source>
-        <translation>Capturar a tela inteira</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation>Sair</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save</source>
-        <translation>Salvar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rectangle</source>
-        <translation>Retângulo</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ellipse</source>
-        <translation>Elipse</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Line</source>
-        <translation>Linha</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Pencil</source>
-        <translation>Lápis</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Text</source>
-        <translation>Texto</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation>Excluir</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation>Desfazer</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Increase height up</source>
-        <translation>Aumentar altura</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Increase height down</source>
-        <translation>Aumentar altura para baixo</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Increase width left</source>
-        <translation>Aumentar largura à esquerda</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Increase width right</source>
-        <translation>Aumentar largura à direita</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Decrease height up</source>
-        <translation>Reduzir altura</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Decrease height down</source>
-        <translation>Reduzir altura para baixo</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Decrease width left</source>
-        <translation>Reduzir largura à esquerda</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Decrease width right</source>
-        <translation>Reduzir altura à direita</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Help</source>
-        <translation>Ajuda</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Display shortcuts</source>
-        <translation>Exibir atalhos</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Sound</source>
-        <translation>Som</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Keystroke</source>
-        <translation>Tecla</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Webcam</source>
-        <translation>Webcam</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Start recording</source>
-        <translation>Iniciar gravação</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Options</source>
-        <translation>Opções</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Start/Recording</source>
-        <translation>Iniciar / Gravação</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mouse</source>
-        <translation>Mouse</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Tools</source>
-        <translation>Ferramentas</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Extract text</source>
-        <translation>Extrair texto</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Scrollshot</source>
-        <translation>Tela de rolagem</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Pin screenshots</source>
-        <translation>Fixar capturas de tela</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Start OCR</source>
@@ -387,188 +409,196 @@ clique no ícone da bandeja ou use o atalho</translation>
     <name>ShotStartPlugin</name>
     <message>
         <source>Screenshot</source>
-        <translation>Capturar</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Gravar</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>ShotToolWidget</name>
     <message>
         <source>Blur</source>
-        <translation>Borrar</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mosaic</source>
-        <translation>Mosaico</translation>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
-        <translation>Som Ligado</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Microphone</source>
-        <translation>Microfone</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>System Audio</source>
-        <translation>Áudio do Sistema</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Sound Off</source>
-        <translation>Som Desligado</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show Keystroke</source>
-        <translation>Exibir Pressionamento de Tecla</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Hide Keystroke</source>
-        <translation>Ocultar Pressionamento de Tecla</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Webcam On</source>
-        <translation>Webcam Ligada</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Webcam Off</source>
-        <translation>Webcam Desligada</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show Click</source>
-        <translation>Exibir Clique</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Options</source>
-        <translation>Opções</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Format:</source>
-        <translation>Formato:</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>GIF</source>
-        <translation>GIF</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>MP4</source>
-        <translation>MP4</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>FPS:</source>
-        <translation>FPS:</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>5 fps</source>
-        <translation>5 fps</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>10 fps</source>
-        <translation>10 fps</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>20 fps</source>
-        <translation>20 fps</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>24 fps</source>
-        <translation>24 fps</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>30 fps</source>
-        <translation>30 fps</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Rectangle</source>
-        <translation>Retângulo</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ellipse</source>
-        <translation>Elipse</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Line</source>
-        <translation>Linha</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Arrow</source>
-        <translation>Seta</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Pencil</source>
-        <translation>Lápis</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Text</source>
-        <translation>Texto</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Save to</source>
-        <translation>Salvar em</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Desktop</source>
-        <translation>Área de Trabalho</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Pictures</source>
-        <translation>Imagens</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Folder</source>
-        <translation>Pasta</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Format</source>
-        <translation>Formato</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>PNG</source>
-        <translation>PNG</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>JPG</source>
-        <translation>JPG</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>BMP</source>
-        <translation>BMP</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>MKV</source>
-        <translation>MKV</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Clipboard</source>
-        <translation>Área de Transferência</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show pointer</source>
-        <translation>Exibir cursor</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Mouse</source>
-        <translation>Mouse</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Show Pointer</source>
-        <translation>Exibir cursor</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Extract Text</source>
-        <translation>Extrair texto</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Scrollshot</source>
-        <translation>Tela de rolagem</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Pin Screenshots</source>
@@ -599,18 +629,25 @@ clique no ícone da bandeja ou use o atalho</translation>
     <name>TopTips</name>
     <message>
         <source> Adjust the recording area within %1*%2 to get better video effect</source>
-        <translation> Ajuste a área de gravação em %1*%2, para obter um melhor efeito de vídeo</translation>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>Utils</name>
     <message>
         <source>Screen recording is not supported at present</source>
-        <translation>No momento, a gravação em tela não é suportada</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation>Sair</translation>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

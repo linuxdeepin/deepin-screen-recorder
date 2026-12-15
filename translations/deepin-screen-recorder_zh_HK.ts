@@ -114,6 +114,14 @@ or press the shortcut again to stop recording</source>
         <source>Open Folder</source>
         <translation>打開文件夾</translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
@@ -135,6 +143,10 @@ or press the shortcut again to stop recording</source>
     <message>
         <source>Pin Screenshots</source>
         <translation>貼圖</translation>
+    </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -170,16 +182,16 @@ or press the shortcut again to stop recording</source>
         <translation>錄製完畢</translation>
     </message>
     <message>
-        <source>Saved to %1</source>
-        <translation>圖片已保存到%1</translation>
-    </message>
-    <message>
         <source>Record</source>
         <translation>錄屏</translation>
     </message>
     <message>
         <source>Open Folder</source>
         <translation>打開文件夾</translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
+        <translation type="unfinished">截圖錄屏</translation>
     </message>
 </context>
 <context>
@@ -420,6 +432,14 @@ or press the shortcut again to stop recording</source>
     </message>
 </context>
 <context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
@@ -622,6 +642,13 @@ or press the shortcut again to stop recording</source>
     <message>
         <source>Exit</source>
         <translation>退出</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>

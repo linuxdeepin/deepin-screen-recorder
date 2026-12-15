@@ -5,7 +5,7 @@ mode = developer
 
 [o:linuxdeepin:p:deepin-screen-recorder:r:deepin-screen-recorder]
 file_filter = translations/deepin-screen-recorder_<lang>.ts
-source_file = translations/deepin-screen-recorder_en_US.ts
+source_file = translations/deepin-screen-recorder_en.ts
 source_lang = en
 type = QT
 

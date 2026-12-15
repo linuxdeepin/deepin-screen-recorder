@@ -114,6 +114,14 @@ o premeu la drecera de nou per aturar la gravació.</translation>
         <source>Open Folder</source>
         <translation>Obre la carpeta</translation>
     </message>
+    <message>
+        <source>%1服务有错误：%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screenshot finished and copy to clipboard</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>MenuController</name>
@@ -136,6 +144,10 @@ o premeu la drecera de nou per aturar la gravació.</translation>
         <source>Pin Screenshots</source>
         <translation>Fixa les captures</translation>
     </message>
+    <message>
+        <source>FullScreenshot</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
@@ -149,6 +161,17 @@ o premeu la drecera de nou per aturar la gravació.</translation>
     </message>
 </context>
 <context>
+    <name>RecordIconWidget</name>
+    <message>
+        <source>Screenshot</source>
+        <translation type="unfinished">Captura de pantalla</translation>
+    </message>
+    <message>
+        <source>Recording</source>
+        <translation type="unfinished">Gavació</translation>
+    </message>
+</context>
+<context>
     <name>RecordProcess</name>
     <message>
         <source>View</source>
@@ -159,16 +182,16 @@ o premeu la drecera de nou per aturar la gravació.</translation>
         <translation>Gravació acabada</translation>
     </message>
     <message>
-        <source>Saved to %1</source>
-        <translation>S&apos;ha desat a %1</translation>
-    </message>
-    <message>
         <source>Record</source>
         <translation>Grava</translation>
     </message>
     <message>
         <source>Open Folder</source>
         <translation>Obre la carpeta</translation>
+    </message>
+    <message>
+        <source>Screen Capture</source>
+        <translation type="unfinished">Captura de pantalla</translation>
     </message>
 </context>
 <context>
@@ -409,6 +432,14 @@ o premeu la drecera de nou per aturar la gravació.</translation>
     </message>
 </context>
 <context>
+    <name>StartTooltip</name>
+    <message>
+        <source>Click or drag to
+select the area to record</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
@@ -611,6 +642,13 @@ o premeu la drecera de nou per aturar la gravació.</translation>
     <message>
         <source>Exit</source>
         <translation>Surt</translation>
+    </message>
+</context>
+<context>
+    <name>VoiceRecordProcess</name>
+    <message>
+        <source>New recording</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 </TS>
