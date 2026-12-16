@@ -116,11 +116,11 @@ o haga clic en el icono de la bandeja</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 El servicio tiene un error: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Captura de pantalla completada y copiada al portapapeles</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ o haga clic en el icono de la bandeja</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Captura de pantalla completa</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Captura de pantalla</translation>
+        <translation>Captura de pantalla</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Grabación</translation>
+        <translation>Grabación</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Captura de pantalla</translation>
+        <translation>Captura de pantalla</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Grabaciones</translation>
+        <translation>Grabaciones</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ o haga clic en el icono de la bandeja</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Captura de pantalla</translation>
+        <translation>Captura de pantalla</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ o haga clic en el icono de la bandeja</translation>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Grabación</translation>
+        <translation>Grabación</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ o haga clic en el icono de la bandeja</translation>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Haz clic o arrástrala
+para seleccionar el área a grabar.</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Nueva grabación</translation>
     </message>
 </context>
 </TS>

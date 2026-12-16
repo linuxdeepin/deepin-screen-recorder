@@ -116,11 +116,11 @@ ou pressione novamente o atalho para parar de gravar</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 O serviço apresentou um erro: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Captura de ecrã concluída e copiada para a área de transferência</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ ou pressione novamente o atalho para parar de gravar</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Captura de ecrã completa</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Captura de ecrã</translation>
+        <translation>Captura de ecrã</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Gravar</translation>
+        <translation>Gravar</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Captura de ecrã</translation>
+        <translation>Captura de ecrã</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Gravação</translation>
+        <translation>Gravação</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ ou pressione novamente o atalho para parar de gravar</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Captura de ecrã</translation>
+        <translation>Captura de ecrã</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ ou pressione novamente o atalho para parar de gravar</translation>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Gravar</translation>
+        <translation>Gravar</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ ou pressione novamente o atalho para parar de gravar</translation>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Clique ou arraste para
+selecionar a área a gravar</translation>
     </message>
 </context>
 <context>
@@ -619,11 +620,11 @@ select the area to record</source>
     </message>
     <message>
         <source>Set a path on save</source>
-        <translation type="unfinished"></translation>
+        <translation>Definir um caminho para salvar</translation>
     </message>
     <message>
         <source>Change the path on save</source>
-        <translation type="unfinished"></translation>
+        <translation>Alterar o caminho para salvar</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Nova gravação</translation>
     </message>
 </context>
 </TS>

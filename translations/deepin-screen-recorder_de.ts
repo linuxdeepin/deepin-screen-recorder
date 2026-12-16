@@ -116,11 +116,11 @@ oder drücken Sie die Tastenkombination erneut, um die Aufnahme zu stoppen</tran
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Dienst hat einen Fehler: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Bildschirmfoto erstellt und in die Zwischenablage kopiert</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ oder drücken Sie die Tastenkombination erneut, um die Aufnahme zu stoppen</tran
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Vollbild-Bildschirmfoto</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Bildschirmaufnahme</translation>
+        <translation>Bildschirmfoto</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Aufnehmen</translation>
+        <translation>Aufnehmen</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Bildschirmaufnahme</translation>
+        <translation>Bildschirmfoto</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Wird aufgenommen</translation>
+        <translation>Wird aufgenommen</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ oder drücken Sie die Tastenkombination erneut, um die Aufnahme zu stoppen</tran
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Bildschirmaufnahme</translation>
+        <translation>Bildschirmaufnahme</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ oder drücken Sie die Tastenkombination erneut, um die Aufnahme zu stoppen</tran
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Aufnehmen</translation>
+        <translation>Aufnehmen</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ oder drücken Sie die Tastenkombination erneut, um die Aufnahme zu stoppen</tran
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Klicken oder ziehen, um den
+aufzuzeichnenden Bereich auszuwählen</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Neue Aufnahme</translation>
     </message>
 </context>
 </TS>

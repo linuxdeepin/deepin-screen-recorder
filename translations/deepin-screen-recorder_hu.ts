@@ -116,11 +116,11 @@ vagy nyomja le a gyorsbillentyűt ismét a felvétel megállításához</transla
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 A szolgáltatás hibát jelzett: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>A képernyőkép elkészült, és a vágólapra másoltuk</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ vagy nyomja le a gyorsbillentyűt ismét a felvétel megállításához</transla
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Teljes képernyős képernyőkép</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Képernyőkép</translation>
+        <translation>Képernyőkép</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Felvétel</translation>
+        <translation>Felvétel</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Képernyőkép</translation>
+        <translation>Képernyőkép</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Rögzítés</translation>
+        <translation>Rögzítés</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ vagy nyomja le a gyorsbillentyűt ismét a felvétel megállításához</transla
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Képernyő Rögzítő</translation>
+        <translation>Képernyő Rögzítő</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ vagy nyomja le a gyorsbillentyűt ismét a felvétel megállításához</transla
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Felvétel</translation>
+        <translation>Felvétel</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ vagy nyomja le a gyorsbillentyűt ismét a felvétel megállításához</transla
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Terület felvételéhez
+használjuk az egeret</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Új felvétel</translation>
     </message>
 </context>
 </TS>

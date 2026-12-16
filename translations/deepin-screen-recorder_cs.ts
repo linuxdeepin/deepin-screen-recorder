@@ -116,11 +116,11 @@ v oznamovací oblasti panelu nebo stiskněte klávesovou zkratku</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Služba hlásí chybu: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Snímek obrazovky pořízen a zkopírován do schránky</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ v oznamovací oblasti panelu nebo stiskněte klávesovou zkratku</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Snímek celé obrazovky</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Snímek obrazovky</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Pořídit záznam</translation>
+        <translation>Pořídit záznam</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Snímek obrazovky</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Nahrávání</translation>
+        <translation>Nahrávání</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ v oznamovací oblasti panelu nebo stiskněte klávesovou zkratku</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Zachytávání obrazovky</translation>
+        <translation>Zachytávání obrazovky</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ v oznamovací oblasti panelu nebo stiskněte klávesovou zkratku</translation>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Pořídit záznam</translation>
+        <translation>Pořídit záznam</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ v oznamovací oblasti panelu nebo stiskněte klávesovou zkratku</translation>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Klepněte nebo táhněte
+pro vybrání oblasti k nahrávání</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Nová nahrávka</translation>
     </message>
 </context>
 </TS>
