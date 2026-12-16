@@ -116,11 +116,11 @@ or press the shortcut again to stop recording</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1服务有错误：%2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Screenshot finished and copy to clipboard</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ or press the shortcut again to stop recording</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>FullScreenshot</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Screenshot</translation>
+        <translation>Screenshot</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Record</translation>
+        <translation>Record</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Screenshot</translation>
+        <translation>Screenshot</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Recording</translation>
+        <translation>Recording</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ or press the shortcut again to stop recording</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Screen Capture</translation>
+        <translation>Screen Capture</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ or press the shortcut again to stop recording</translation>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Record</translation>
+        <translation>Record</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ or press the shortcut again to stop recording</translation>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Click or drag to
+select the area to record</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>New recording</translation>
     </message>
 </context>
 </TS>

@@ -108,19 +108,19 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Pin Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрепить снимки экрана</translation>
     </message>
     <message>
         <source>Open Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть папку</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Служба сообщила об ошибке: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Снимок экрана сделан и скопирован в буфер обмена</translation>
     </message>
 </context>
 <context>
@@ -142,33 +142,33 @@ or press the shortcut again to stop recording</source>
     <name>QObject</name>
     <message>
         <source>Pin Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрепить снимки экрана</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Полный снимок экрана</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Скриншот</translation>
+        <translation>Снимок</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Запись</translation>
+        <translation>Запись</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Скриншот</translation>
+        <translation>Снимок</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Запись</translation>
+        <translation>Запись</translation>
     </message>
 </context>
 <context>
@@ -187,11 +187,11 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Open Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть папку</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Захват экрана</translation>
+        <translation>Захват экрана</translation>
     </message>
 </context>
 <context>
@@ -209,7 +209,7 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Failed to take a continuous screenshot.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сделать непрерывный скриншот.</translation>
     </message>
     <message>
         <source>Reached the bottom of the scroll area</source>
@@ -225,7 +225,7 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Scroll your mouse wheel or click to take a scrolling screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Прокрутите колесо мыши или нажмите, чтобы сделать прокручивающий скриншот</translation>
     </message>
     <message>
         <source>Slow down the scrolling speed</source>
@@ -359,7 +359,7 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Keystroke</source>
-        <translation type="unfinished"></translation>
+        <translation>Клавиши</translation>
     </message>
     <message>
         <source>Webcam</source>
@@ -395,15 +395,15 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Pin screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрепить скриншоты</translation>
     </message>
     <message>
         <source>Start OCR</source>
-        <translation type="unfinished"></translation>
+        <translation>Начать OCR</translation>
     </message>
     <message>
         <source>Start scrollshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Начать прокручивающий скриншот</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ or press the shortcut again to stop recording</source>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Запись</translation>
+        <translation>Запись</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ or press the shortcut again to stop recording</source>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Щелкните или тащите
+выбранную область записи</translation>
     </message>
 </context>
 <context>
@@ -603,27 +604,27 @@ select the area to record</source>
     </message>
     <message>
         <source>Pin Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрепить снимки экрана</translation>
     </message>
     <message>
         <source>webm</source>
-        <translation type="unfinished"></translation>
+        <translation>webm</translation>
     </message>
     <message>
         <source>ogg</source>
-        <translation type="unfinished"></translation>
+        <translation>ogg</translation>
     </message>
     <message>
         <source>Videos</source>
-        <translation type="unfinished"></translation>
+        <translation>Видео</translation>
     </message>
     <message>
         <source>Set a path on save</source>
-        <translation type="unfinished"></translation>
+        <translation>Установить путь при сохранении</translation>
     </message>
     <message>
         <source>Change the path on save</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменить путь при сохранении</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Новая запись</translation>
     </message>
 </context>
 </TS>

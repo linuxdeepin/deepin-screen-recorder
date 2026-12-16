@@ -116,11 +116,11 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 ཞབས་ཞུར་ནོར་འཁྲུལ་ཡོད། %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>བརྙན་པར་བླངས་ཟིན་ཏེ་སྦྱར་སྒྲོམ་ལ་བཤུས་ཟིན།</translation>
     </message>
 </context>
 <context>
@@ -146,7 +146,7 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>FullScreenshot</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">བརྙན་བཤུས་བརྙན་ཕབ།</translation>
+        <translation>བརྙན་པར་ལེན་པ།</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ or press the shortcut again to stop recording</source>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>ཐེབས་ནམ་འདྲུད་ནས་
+ཡིག་ཐོ་བྱེད་སྟེགས་ཀྱི་ས་ཁུལ་འདེམས་རོགས།</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>གསར་པའི་བརྙན་ལེན།</translation>
     </message>
 </context>
 </TS>

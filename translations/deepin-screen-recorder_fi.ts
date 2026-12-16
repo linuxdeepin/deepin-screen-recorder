@@ -116,11 +116,11 @@ tai lopeta tallennus painamalla pikakuvaketta uudelleen</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1-palvelussa on virhe: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>Kuvakaappaus valmis ja kopioitu leikepöydälle</translation>
     </message>
 </context>
 <context>
@@ -146,29 +146,29 @@ tai lopeta tallennus painamalla pikakuvaketta uudelleen</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>Koko näytön kuvakaappaus</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Ruudunkaappaus</translation>
+        <translation>Kuvakaappaus</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Tallenna</translation>
+        <translation>Tallenna</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished">Ruudunkaappaus</translation>
+        <translation>Kuvakaappaus</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished">Tallennus</translation>
+        <translation>Tallennus</translation>
     </message>
 </context>
 <context>
@@ -191,7 +191,7 @@ tai lopeta tallennus painamalla pikakuvaketta uudelleen</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished">Ruudunkaappaus</translation>
+        <translation>Ruudunkaappaus</translation>
     </message>
 </context>
 <context>
@@ -417,7 +417,7 @@ tai lopeta tallennus painamalla pikakuvaketta uudelleen</translation>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished">Tallenna</translation>
+        <translation>Tallenna</translation>
     </message>
 </context>
 <context>
@@ -436,7 +436,8 @@ tai lopeta tallennus painamalla pikakuvaketta uudelleen</translation>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>Napsauta tai vedä
+valitse tallennettava alue</translation>
     </message>
 </context>
 <context>
@@ -648,7 +649,7 @@ select the area to record</source>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>Uusi äänitys</translation>
     </message>
 </context>
 </TS>

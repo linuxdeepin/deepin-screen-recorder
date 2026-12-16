@@ -11,164 +11,164 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Do not rotate your screen during recording</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्डिंग के दौरान आपके स्क्रीन को घुमाएं नहीं</translation>
     </message>
 </context>
 <context>
     <name>IconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्डिंग</translation>
     </message>
 </context>
 <context>
     <name>MainToolWidget</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्ड करें</translation>
     </message>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीन कैप्चर</translation>
     </message>
     <message>
         <source>Save failed. Please save it in your home directory.</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट पूरा हो गया</translation>
     </message>
     <message>
         <source>View</source>
-        <translation type="unfinished">देखें</translation>
+        <translation>देखें</translation>
     </message>
     <message>
         <source>Screenshot finished</source>
-        <translation type="unfinished"></translation>
+        <translation>PNG (*.png);;JPEG (*.jpg *.jpeg);;BMP (*.bmp)</translation>
     </message>
     <message>
         <source>PNG (*.png);;JPEG (*.jpg *.jpeg);;BMP (*.bmp)</source>
-        <translation type="unfinished"></translation>
+        <translation>JPEG (*.jpg *.jpeg);;PNG (*.png);;BMP (*.bmp)</translation>
     </message>
     <message>
         <source>JPEG (*.jpg *.jpeg);;PNG (*.png);;BMP (*.bmp)</source>
-        <translation type="unfinished"></translation>
+        <translation>BMP (*.bmp);;JPEG (*.jpg *.jpeg);;PNG (*.png)</translation>
     </message>
     <message>
         <source>BMP (*.bmp);;JPEG (*.jpg *.jpeg);;PNG (*.png)</source>
-        <translation type="unfinished"></translation>
+        <translation>क्षेत्र का चयन करें</translation>
     </message>
     <message>
         <source>select-area</source>
-        <translation type="unfinished"></translation>
+        <translation>सहेजें</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>संचित करें</translation>
     </message>
     <message>
         <source>Saved to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 में संचित</translation>
     </message>
     <message>
         <source>Ignore</source>
-        <translation type="unfinished"></translation>
+        <translation>नज़रअंदाज़ करे</translation>
     </message>
     <message>
         <source>Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीन रिकॉर्डिंग फ़ाइल सहेजी जा रही है, कृपया इंतजार करें...</translation>
     </message>
     <message>
         <source>Saving the screen recording file, please wait...</source>
-        <translation type="unfinished"></translation>
+        <translation>प्रक्रिया के दौरान विंडो प्रभाव अक्षम हो गया है, रिकॉर्डिंग को बंद करना होगा</translation>
     </message>
     <message>
         <source>As the window effect is disabled during the process, the recording has to be stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Screenshot failed.</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉलशॉट</translation>
     </message>
     <message>
         <source>Scrollshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉलशॉट</translation>
     </message>
     <message>
         <source>Pin Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट पिन करें</translation>
     </message>
     <message>
         <source>Open Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट फ़िक्स करें</translation>
     </message>
     <message>
         <source>%1服务有错误：%2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 सेवा में त्रुटि है: %2</translation>
     </message>
     <message>
         <source>Screenshot finished and copy to clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट पूरा हुआ और क्लिपबोर्ड पर कॉपी किया गया</translation>
     </message>
 </context>
 <context>
     <name>MenuController</name>
     <message>
         <source>Undo</source>
-        <translation type="unfinished"></translation>
+        <translation>पूर्ववत करें</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>संचित करें</translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>बंद करें</translation>
     </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
         <source>Pin Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट पिन करें</translation>
     </message>
     <message>
         <source>FullScreenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>पूरा स्क्रीनशॉट</translation>
     </message>
 </context>
 <context>
     <name>QuickPanelWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्ड करें</translation>
     </message>
 </context>
 <context>
     <name>RecordIconWidget</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Recording</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्डिंग</translation>
     </message>
 </context>
 <context>
@@ -183,187 +183,187 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Record</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्ड करें</translation>
     </message>
     <message>
         <source>Open Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट फ़िक्स करें</translation>
     </message>
     <message>
         <source>Screen Capture</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीन कैप्चर</translation>
     </message>
 </context>
 <context>
     <name>Screenshot</name>
     <message>
         <source>Screen Capture will start in %1 seconds</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीन कैप्चर %1 सेकंड में शुरू होगा</translation>
     </message>
 </context>
 <context>
     <name>ScrollShotTip</name>
     <message>
         <source>Get help.</source>
-        <translation type="unfinished"></translation>
+        <translation>सहायता प्राप्त करें।</translation>
     </message>
     <message>
         <source>Failed to take a continuous screenshot.</source>
-        <translation type="unfinished"></translation>
+        <translation>एक सतत स्क्रीनशॉट लेने में विफलता।</translation>
     </message>
     <message>
         <source>Reached the bottom of the scroll area</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉल क्षेत्र के नीचे पहुंच गए</translation>
     </message>
     <message>
         <source>Reached the maximum length</source>
-        <translation type="unfinished"></translation>
+        <translation>अधिकतम लंबाई तक पहुंच गए</translation>
     </message>
     <message>
         <source>adjust the capture area</source>
-        <translation type="unfinished"></translation>
+        <translation>कैप्चर क्षेत्र को समायोजित करें</translation>
     </message>
     <message>
         <source>Scroll your mouse wheel or click to take a scrolling screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>एक स्क्रॉल करें स्क्रीनशॉट लेने के लिए अपने माउस व्हील को घुमाएं या क्लिक करें</translation>
     </message>
     <message>
         <source>Slow down the scrolling speed</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉलिंग गति कम करें</translation>
     </message>
     <message>
         <source>Invalid area, click to </source>
-        <translation type="unfinished"></translation>
+        <translation>अमान्य क्षेत्र, क्लिक करें </translation>
     </message>
 </context>
 <context>
     <name>ShapesWidget</name>
     <message>
         <source>Input text here</source>
-        <translation type="unfinished"></translation>
+        <translation>यहां टेक्स्ट दर्ज करें</translation>
     </message>
 </context>
 <context>
     <name>Shortcut</name>
     <message>
         <source>Start/Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>शुरू/स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Exit/Save</source>
-        <translation type="unfinished"></translation>
+        <translation>निकास/सेव</translation>
     </message>
     <message>
         <source>Size Adjustment</source>
-        <translation type="unfinished"></translation>
+        <translation>आकार समायोजन</translation>
     </message>
     <message>
         <source>Settings</source>
-        <translation type="unfinished"></translation>
+        <translation>सेटिंग्स</translation>
     </message>
     <message>
         <source>Quick start</source>
-        <translation type="unfinished"></translation>
+        <translation>त्वरित शुरू</translation>
     </message>
     <message>
         <source>Window screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>विंडो स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Delay screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>अनुमानित स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Full screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>पूरा स्क्रीनशॉट</translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>बंद करें</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>संचित करें</translation>
     </message>
     <message>
         <source>Rectangle</source>
-        <translation type="unfinished"></translation>
+        <translation>आयत</translation>
     </message>
     <message>
         <source>Ellipse</source>
-        <translation type="unfinished"></translation>
+        <translation>दीर्घवृत्त</translation>
     </message>
     <message>
         <source>Line</source>
-        <translation type="unfinished"></translation>
+        <translation>रेखा</translation>
     </message>
     <message>
         <source>Pencil</source>
-        <translation type="unfinished"></translation>
+        <translation>पेंसिल</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>टेक्स्ट</translation>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>हटाएँ</translation>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished"></translation>
+        <translation>पूर्ववत करें</translation>
     </message>
     <message>
         <source>Increase height up</source>
-        <translation type="unfinished"></translation>
+        <translation>ऊंचाई बढ़ाएं (ऊपर)</translation>
     </message>
     <message>
         <source>Increase height down</source>
-        <translation type="unfinished"></translation>
+        <translation>ऊंचाई बढ़ाएं (नीचे)</translation>
     </message>
     <message>
         <source>Increase width left</source>
-        <translation type="unfinished"></translation>
+        <translation>चौड़ाई बढ़ाएं (बाएं)</translation>
     </message>
     <message>
         <source>Increase width right</source>
-        <translation type="unfinished"></translation>
+        <translation>चौड़ाई बढ़ाएं (दाएं)</translation>
     </message>
     <message>
         <source>Decrease height up</source>
-        <translation type="unfinished"></translation>
+        <translation>ऊंचाई कम करें (ऊपर)</translation>
     </message>
     <message>
         <source>Decrease height down</source>
-        <translation type="unfinished"></translation>
+        <translation>ऊंचाई कम करें (नीचे)</translation>
     </message>
     <message>
         <source>Decrease width left</source>
-        <translation type="unfinished"></translation>
+        <translation>चौड़ाई कम करें (बाएं)</translation>
     </message>
     <message>
         <source>Decrease width right</source>
-        <translation type="unfinished"></translation>
+        <translation>चौड़ाई कम करें (दाएं)</translation>
     </message>
     <message>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>सहायता</translation>
     </message>
     <message>
         <source>Display shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>शॉर्टकट दिखाएँ</translation>
     </message>
     <message>
         <source>Sound</source>
-        <translation type="unfinished"></translation>
+        <translation>ध्वनि</translation>
     </message>
     <message>
         <source>Keystroke</source>
-        <translation type="unfinished"></translation>
+        <translation>कुंजी दबाना</translation>
     </message>
     <message>
         <source>Webcam</source>
-        <translation type="unfinished"></translation>
+        <translation>वेबकैम</translation>
     </message>
     <message>
         <source>Start recording</source>
@@ -371,64 +371,64 @@ or press the shortcut again to stop recording</source>
     </message>
     <message>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>विकल्प</translation>
     </message>
     <message>
         <source>Start/Recording</source>
-        <translation type="unfinished"></translation>
+        <translation>शुरू/रिकॉर्डिंग</translation>
     </message>
     <message>
         <source>Mouse</source>
-        <translation type="unfinished"></translation>
+        <translation>माउस</translation>
     </message>
     <message>
         <source>Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>साधन</translation>
     </message>
     <message>
         <source>Extract text</source>
-        <translation type="unfinished"></translation>
+        <translation>टेक्स्ट निकालें</translation>
     </message>
     <message>
         <source>Scrollshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉलशॉट</translation>
     </message>
     <message>
         <source>Pin screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट पिन करें</translation>
     </message>
     <message>
         <source>Start OCR</source>
-        <translation type="unfinished"></translation>
+        <translation>OCR शुरू करें</translation>
     </message>
     <message>
         <source>Start scrollshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉलशॉट शुरू करें</translation>
     </message>
 </context>
 <context>
     <name>ShotStartPlugin</name>
     <message>
         <source>Screenshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट</translation>
     </message>
 </context>
 <context>
     <name>ShotStartRecordPlugin</name>
     <message>
         <source>Record</source>
-        <translation type="unfinished"></translation>
+        <translation>रिकॉर्ड करें</translation>
     </message>
 </context>
 <context>
     <name>ShotToolWidget</name>
     <message>
         <source>Blur</source>
-        <translation type="unfinished"></translation>
+        <translation>धुंधलापन</translation>
     </message>
     <message>
         <source>Mosaic</source>
-        <translation type="unfinished"></translation>
+        <translation>मोज़ेक</translation>
     </message>
 </context>
 <context>
@@ -436,219 +436,220 @@ or press the shortcut again to stop recording</source>
     <message>
         <source>Click or drag to
 select the area to record</source>
-        <translation type="unfinished"></translation>
+        <translation>क्लिक या ड्रैग करें
+रिकॉर्ड होने वाला क्षेत्र चुनने हेतु</translation>
     </message>
 </context>
 <context>
     <name>SubToolWidget</name>
     <message>
         <source>Sound On</source>
-        <translation type="unfinished"></translation>
+        <translation>ध्वनि चालू</translation>
     </message>
     <message>
         <source>Microphone</source>
-        <translation type="unfinished"></translation>
+        <translation>माइक्रोफोन</translation>
     </message>
     <message>
         <source>System Audio</source>
-        <translation type="unfinished"></translation>
+        <translation>सिस्टम ऑडियो</translation>
     </message>
     <message>
         <source>Sound Off</source>
-        <translation type="unfinished"></translation>
+        <translation>ध्वनि बंद</translation>
     </message>
     <message>
         <source>Show Keystroke</source>
-        <translation type="unfinished"></translation>
+        <translation>कीस्ट्रोक दिखाएँ</translation>
     </message>
     <message>
         <source>Hide Keystroke</source>
-        <translation type="unfinished"></translation>
+        <translation>कीस्ट्रोक छिपाएँ</translation>
     </message>
     <message>
         <source>Webcam On</source>
-        <translation type="unfinished"></translation>
+        <translation>वेबकैम चालू</translation>
     </message>
     <message>
         <source>Webcam Off</source>
-        <translation type="unfinished"></translation>
+        <translation>वेबकैम बंद</translation>
     </message>
     <message>
         <source>Show Click</source>
-        <translation type="unfinished"></translation>
+        <translation>क्लिक दिखाएँ</translation>
     </message>
     <message>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>विकल्प</translation>
     </message>
     <message>
         <source>Format:</source>
-        <translation type="unfinished"></translation>
+        <translation>स्वरूप:</translation>
     </message>
     <message>
         <source>GIF</source>
-        <translation type="unfinished"></translation>
+        <translation>जीएफ़ी</translation>
     </message>
     <message>
         <source>MP4</source>
-        <translation type="unfinished"></translation>
+        <translation>एमपी4</translation>
     </message>
     <message>
         <source>FPS:</source>
-        <translation type="unfinished"></translation>
+        <translation>एफ़पीएस:</translation>
     </message>
     <message>
         <source>5 fps</source>
-        <translation type="unfinished"></translation>
+        <translation>5 एफ़पीएस</translation>
     </message>
     <message>
         <source>10 fps</source>
-        <translation type="unfinished"></translation>
+        <translation>10 एफ़पीएस</translation>
     </message>
     <message>
         <source>20 fps</source>
-        <translation type="unfinished"></translation>
+        <translation>20 एफ़पीएस</translation>
     </message>
     <message>
         <source>24 fps</source>
-        <translation type="unfinished"></translation>
+        <translation>24 एफ़पीएस</translation>
     </message>
     <message>
         <source>30 fps</source>
-        <translation type="unfinished"></translation>
+        <translation>30 एफ़पीएस</translation>
     </message>
     <message>
         <source>Rectangle</source>
-        <translation type="unfinished"></translation>
+        <translation>आयत</translation>
     </message>
     <message>
         <source>Ellipse</source>
-        <translation type="unfinished"></translation>
+        <translation>दीर्घवृत्त</translation>
     </message>
     <message>
         <source>Line</source>
-        <translation type="unfinished"></translation>
+        <translation>रेखा</translation>
     </message>
     <message>
         <source>Arrow</source>
-        <translation type="unfinished"></translation>
+        <translation>तीर</translation>
     </message>
     <message>
         <source>Pencil</source>
-        <translation type="unfinished"></translation>
+        <translation>पेंसिल</translation>
     </message>
     <message>
         <source>Text</source>
-        <translation type="unfinished"></translation>
+        <translation>टेक्स्ट</translation>
     </message>
     <message>
         <source>Save to</source>
-        <translation type="unfinished"></translation>
+        <translation>सेव करें</translation>
     </message>
     <message>
         <source>Desktop</source>
-        <translation type="unfinished"></translation>
+        <translation>डेस्कटॉप</translation>
     </message>
     <message>
         <source>Pictures</source>
-        <translation type="unfinished"></translation>
+        <translation>चित्र</translation>
     </message>
     <message>
         <source>Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>फोल्डर</translation>
     </message>
     <message>
         <source>Format</source>
-        <translation type="unfinished"></translation>
+        <translation>प्रारूप</translation>
     </message>
     <message>
         <source>PNG</source>
-        <translation type="unfinished"></translation>
+        <translation>पीएनजी</translation>
     </message>
     <message>
         <source>JPG</source>
-        <translation type="unfinished"></translation>
+        <translation>जीपीजी</translation>
     </message>
     <message>
         <source>BMP</source>
-        <translation type="unfinished"></translation>
+        <translation>बीएमपी</translation>
     </message>
     <message>
         <source>MKV</source>
-        <translation type="unfinished"></translation>
+        <translation>एमकेवी</translation>
     </message>
     <message>
         <source>Clipboard</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीन रिकॉर्डिंग फ़ाइल सहेजी जा रही है, कृपया इंतजार करें...</translation>
     </message>
     <message>
         <source>Show pointer</source>
-        <translation type="unfinished"></translation>
+        <translation>पॉइंटर दिखाएं</translation>
     </message>
     <message>
         <source>Mouse</source>
-        <translation type="unfinished"></translation>
+        <translation>माउस</translation>
     </message>
     <message>
         <source>Show Pointer</source>
-        <translation type="unfinished"></translation>
+        <translation>पॉइंटर दिखाएँ</translation>
     </message>
     <message>
         <source>Extract Text</source>
-        <translation type="unfinished"></translation>
+        <translation>पाठ निकालें</translation>
     </message>
     <message>
         <source>Scrollshot</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रॉलशॉट</translation>
     </message>
     <message>
         <source>Pin Screenshots</source>
-        <translation type="unfinished"></translation>
+        <translation>स्क्रीनशॉट पिन करें</translation>
     </message>
     <message>
         <source>webm</source>
-        <translation type="unfinished"></translation>
+        <translation>वेबम</translation>
     </message>
     <message>
         <source>ogg</source>
-        <translation type="unfinished"></translation>
+        <translation>ogg</translation>
     </message>
     <message>
         <source>Videos</source>
-        <translation type="unfinished"></translation>
+        <translation>चल चित्र</translation>
     </message>
     <message>
         <source>Set a path on save</source>
-        <translation type="unfinished"></translation>
+        <translation>सेवा के समय एक पथ सेट करें</translation>
     </message>
     <message>
         <source>Change the path on save</source>
-        <translation type="unfinished"></translation>
+        <translation>सेवा के समय पथ बदलें</translation>
     </message>
 </context>
 <context>
     <name>TopTips</name>
     <message>
         <source> Adjust the recording area within %1*%2 to get better video effect</source>
-        <translation type="unfinished"></translation>
+        <translation> %1*%2 के भीतर रिकॉर्डिंग क्षेत्र संशोधित करें ताकि बेहतर वीडियो इफेक्ट प्राप्त करें</translation>
     </message>
 </context>
 <context>
     <name>Utils</name>
     <message>
         <source>Screen recording is not supported at present</source>
-        <translation type="unfinished"></translation>
+        <translation>अब तक स्क्रीन रिकॉर्डिंग समर्थित नहीं है</translation>
     </message>
     <message>
         <source>Exit</source>
-        <translation type="unfinished"></translation>
+        <translation>बंद करें</translation>
     </message>
 </context>
 <context>
     <name>VoiceRecordProcess</name>
     <message>
         <source>New recording</source>
-        <translation type="unfinished"></translation>
+        <translation>नए रिकॉर्डिंग</translation>
     </message>
 </context>
 </TS>
