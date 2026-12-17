@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "roundedcornerwidget.h"
+#include "normalizedfloatingblur.h"
 #include "toolbutton.h"
 #include "filter.h"
 #include "tooltips.h"
@@ -344,8 +345,29 @@ GroupPlacement computeGroupPlacement(const QRect &selection, const QRect &screen
         placement.panelOnLeft = true;
         placement.groupLeft = selection.left() - SELECTION_GAP - GROUP_WIDTH;
         placement.groupTop = selection.top();
+    } else if (selection.height() < GROUP_HEIGHT + INNER_SELECTION_GAP * 2) {
+        // ③ 选区两侧及内部高度都不足（例如任务栏这类短选区）：
+        // 优先放到选区上方或下方，避免按钮组伸入选区内容。
+        const int maxGroupLeft = qMax(screen.left(), screen.right() - GROUP_WIDTH + 1);
+        const int anchorLeft = qBound(screen.left(),
+                                      selection.right() - INNER_SELECTION_GAP - GROUP_WIDTH + 1,
+                                      maxGroupLeft);
+        const int aboveTop = selection.top() - SELECTION_GAP - GROUP_HEIGHT;
+        const int belowTop = selection.bottom() + 1 + SELECTION_GAP;
+        if (aboveTop >= screen.top()) {
+            placement.groupLeft = anchorLeft;
+            placement.groupTop = aboveTop;
+        } else if (belowTop + GROUP_HEIGHT <= screen.bottom() + 1) {
+            placement.groupLeft = anchorLeft;
+            placement.groupTop = belowTop;
+        } else {
+            placement.insideSelection = true;
+            placement.groupLeft = anchorLeft;
+            placement.groupTop = selection.top() + INNER_SELECTION_GAP;
+        }
+        placement.panelOnLeft = anchorLeft - (PANEL_WIDTH + PANEL_GAP) >= screen.left();
     } else {
-        // ③ 两侧均不足：按钮组显示在选区右上角内部，
+        // ④ 两侧均不足但选区高度足够：按钮组显示在选区右上角内部，
         // 与选区上边缘、右边缘各保留 10px 间距，面板向左展开。
         placement.panelOnLeft = true;
         placement.insideSelection = true;
@@ -373,6 +395,7 @@ QWidget *createFloatingPlate(QWidget *parent, const QSize &plateSize, int radius
     plate->blurBackground()->setBlurEnabled(true);
     plate->blurBackground()->setBlendMode(DBlurEffectWidget::InWidgetBlend);
     plate->blurBackground()->setMaskColor(blurMaskColor());
+    Dsr::Widgets::installNormalizedFloatingBlur(plate);
     plate->setFramRadius(radius);
     plate->setFixedSize(plateSize.width() + margin * 2, plateSize.height() + margin * 2);
     return plate;
@@ -1379,6 +1402,30 @@ QRect RoundedCornerWidget::groupPlateRect(const QRect &selection, const QRect &s
 
     const int groupX = (hasPanel && placement.panelOnLeft) ? (PANEL_WIDTH + PANEL_GAP) : 0;
     return QRect(x + groupX + margin, y + margin, GROUP_WIDTH, GROUP_HEIGHT);
+}
+
+QRect RoundedCornerWidget::occupiedPlateRect(const QRect &selection, const QRect &screen) const
+{
+    if (selection.isEmpty() || screen.isEmpty()) {
+        return {};
+    }
+
+    const int margin = plateShadowMargin(this);
+    if (m_userMoved) {
+        return QRect(pos() + QPoint(margin, margin),
+                     QSize(qMax(0, width() - margin * 2), GROUP_HEIGHT));
+    }
+
+    const QRect group = groupPlateRect(selection, screen);
+    if (group.isEmpty() || m_panel == NoPanel) {
+        return group;
+    }
+
+    const GroupPlacement placement = computeGroupPlacement(selection, screen);
+    const int panelExtent = PANEL_WIDTH + PANEL_GAP;
+    return placement.panelOnLeft
+            ? group.adjusted(-panelExtent, 0, 0, 0)
+            : group.adjusted(0, 0, panelExtent, 0);
 }
 
 QPixmap RoundedCornerWidget::applyRoundedCorners(const QPixmap &source, int radius)

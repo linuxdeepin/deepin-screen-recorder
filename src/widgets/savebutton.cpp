@@ -47,6 +47,21 @@ void SaveButton::setOptionsMenu(QMenu *menu)
     }
 }
 
+void SaveButton::setMenuProvider(std::function<QMenu *()> provider)
+{
+    m_menuProvider = std::move(provider);
+}
+
+QMenu *SaveButton::ensureOptionsMenu()
+{
+    if (!m_optionsMenu && m_menuProvider) {
+        QMenu *menu = m_menuProvider();
+        if (menu)
+            setOptionsMenu(menu);
+    }
+    return m_optionsMenu;
+}
+
 void SaveButton::setSaveIcon(const QIcon &icon)
 {
     m_saveIcon = icon;
@@ -179,15 +194,17 @@ void SaveButton::mousePressEvent(QMouseEvent *event)
 void SaveButton::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton) {
-        if (m_listClicked && m_optionsMenu) {
-            emit expandSaveOption(true);
-            QPoint menuPos = mapToGlobal(rect().bottomLeft());
-            m_optionsMenu->popup(menuPos);
-            m_saveClicked = false;
-            m_listClicked = false;
-            update();
-            event->accept();
-            return;
+        if (m_listClicked) {
+            if (QMenu *menu = ensureOptionsMenu()) {
+                emit expandSaveOption(true);
+                QPoint menuPos = mapToGlobal(rect().bottomLeft());
+                menu->popup(menuPos);
+                m_saveClicked = false;
+                m_listClicked = false;
+                update();
+                event->accept();
+                return;
+            }
         } else if (m_saveClicked) {
             emit saveAction();
             emit clicked(); 

@@ -70,20 +70,25 @@ public:
      * @brief 跟随选区右上角；按设计稿优先级计算位置与面板展开方向
      *   ① 选区右侧空间足够 -> 按钮组在选区右上角右侧，面板向右展开
      *   ② 右侧不足、左侧足够 -> 按钮组在选区左上角左侧，面板向左展开
-     *   ③ 两侧均不足 -> 按钮组在选区右上角内侧，面板向左展开
+     *   ③ 两侧均不足：选区高度足够时放在右上角内侧；
+     *      短选区（如任务栏）优先放在选区上方或下方，避免遮挡截图内容
      */
     void followSelection(const QRect &selection, const QRect &screen);
     /**
      * @brief 按同一套①/②/③规则计算按钮组可见底板在父窗口坐标系中的矩形，
-     * 但不移动控件。供主窗口判断工具栏是否会被按钮组遮挡：
-     * 设计稿③下工具栏会顺移到按钮组下方显示。
+     * 但不移动控件。
      */
     QRect groupPlateRect(const QRect &selection, const QRect &screen) const;
+    /**
+     * @brief 返回当前按钮组及已展开属性面板共同占用的可见矩形（父窗口坐标系）。
+     * 主窗口据此避让工具栏，避免工具栏被展开后的圆角/尺寸面板遮挡。
+     */
+    QRect occupiedPlateRect(const QRect &selection, const QRect &screen) const;
     // 用户是否手动拖动过按钮组；拖动之后不再按①/②/③自动贴边，
     // 与主工具栏「拖动过就保持用户位置」的行为保持一致。
     bool isUserMoved() const { return m_userMoved; }
     // 按钮组可见底板当前的实际矩形（父窗口坐标系）。用户拖动过之后它不再等于
-    // groupPlateRect() 算出来的位置，主窗口判断工具栏是否被遮挡时要用这个。
+    // groupPlateRect() 算出来的位置。
     QRect currentGroupPlateRect() const;
     // 主窗口同步当前选区尺寸到尺寸/比例面板
     void setSelectionSize(int width, int height);

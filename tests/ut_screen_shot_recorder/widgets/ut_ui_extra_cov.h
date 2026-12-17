@@ -21,6 +21,7 @@
 #include "ut_toolbarhost_stub.h"
 #include "../../src/main_window.h"
 #include "../../src/widgets/fineadjusttips.h"
+#include "../../src/widgets/normalizedfloatingblur.h"
 #include "../../src/widgets/roundedcornerwidget.h"
 #include "../../src/widgets/sidebar.h"
 #include "../../src/widgets/subtoolwidget.h"
@@ -36,6 +37,42 @@ void noopString(const QString &) {}
 void noopPointPair(QPoint, QPoint) {}
 
 } // namespace
+
+TEST(NormalizedFloatingBlurBackdropTest, preservesLogicalSizeAtHighDpi)
+{
+    QImage backingStore(80, 40, QImage::Format_ARGB32_Premultiplied);
+    backingStore.fill(Qt::blue);
+    {
+        QPainter painter(&backingStore);
+        painter.fillRect(QRect(0, 0, 40, 40), Qt::red);
+    }
+    backingStore.setDevicePixelRatio(2.0);
+
+    const QImage normalized = Dsr::Widgets::normalizedBlurBackdrop(
+            backingStore, QRect(0, 0, 80, 40), QSize(40, 20));
+
+    ASSERT_FALSE(normalized.isNull());
+    EXPECT_EQ(normalized.size(), QSize(40, 20));
+    EXPECT_DOUBLE_EQ(normalized.devicePixelRatio(), 1.0);
+    EXPECT_EQ(normalized.pixelColor(5, 10), QColor(Qt::red));
+    EXPECT_EQ(normalized.pixelColor(35, 10), QColor(Qt::blue));
+}
+
+TEST(NormalizedFloatingBlurBackdropTest, extendsEdgesOutsideBackingStore)
+{
+    QImage backingStore(4, 3, QImage::Format_ARGB32_Premultiplied);
+    backingStore.fill(QColor(10, 20, 30, 255));
+    backingStore.setDevicePixelRatio(2.0);
+
+    const QImage normalized = Dsr::Widgets::normalizedBlurBackdrop(
+            backingStore, QRect(-2, -2, 8, 7), QSize(4, 4));
+
+    ASSERT_FALSE(normalized.isNull());
+    EXPECT_EQ(normalized.size(), QSize(4, 4));
+    EXPECT_DOUBLE_EQ(normalized.devicePixelRatio(), 1.0);
+    EXPECT_EQ(normalized.pixelColor(0, 0), QColor(10, 20, 30, 255));
+    EXPECT_EQ(normalized.pixelColor(3, 3), QColor(10, 20, 30, 255));
+}
 
 class MainWindowToolBarHostCovTest : public Test
 {
@@ -107,6 +144,43 @@ public:
 
     RoundedCornerWidget *m_widget = nullptr;
 };
+
+TEST_F(RoundedCornerWidgetExtraCovTest, shortSelectionKeepsGroupOutsideCaptureArea)
+{
+    // BUG-387063: the 56x103 corner/size group cannot fit inside a 65 px tall
+    // taskbar selection. When horizontal space is insufficient but vertical
+    // space is available, keep the group outside the capture content.
+    const QRect screen(0, 0, 1920, 1080);
+
+    const QRect bottomSelection(250, 1014, 1420, 65);
+    const QRect above = m_widget->groupPlateRect(bottomSelection, screen);
+    EXPECT_TRUE(screen.contains(above));
+    EXPECT_FALSE(above.intersects(bottomSelection));
+    EXPECT_LE(above.bottom(), bottomSelection.top() - 1);
+
+    const QRect topSelection(250, 0, 1420, 65);
+    const QRect below = m_widget->groupPlateRect(topSelection, screen);
+    EXPECT_TRUE(screen.contains(below));
+    EXPECT_FALSE(below.intersects(topSelection));
+    EXPECT_GE(below.top(), topSelection.bottom() + 1);
+
+    m_widget->followSelection(bottomSelection, screen);
+    auto *cornerButton = m_widget->findChild<QAbstractButton *>(
+            QStringLiteral("RoundedCornerButton"));
+    ASSERT_NE(cornerButton, nullptr);
+    cornerButton->click();
+    ASSERT_EQ(m_widget->currentPanel(), RoundedCornerWidget::CornerPanel);
+
+    const QRect expanded = m_widget->occupiedPlateRect(bottomSelection, screen);
+    EXPECT_TRUE(screen.contains(expanded));
+    EXPECT_FALSE(expanded.intersects(bottomSelection));
+    EXPECT_EQ(expanded.width(), 56 + 10 + 270);
+    EXPECT_TRUE(expanded.contains(m_widget->groupPlateRect(bottomSelection, screen)));
+
+    cornerButton->click();
+    EXPECT_EQ(m_widget->currentPanel(), RoundedCornerWidget::NoPanel);
+    EXPECT_EQ(m_widget->occupiedPlateRect(bottomSelection, screen).width(), 56);
+}
 
 TEST_F(RoundedCornerWidgetExtraCovTest, publicStateAndPainting)
 {

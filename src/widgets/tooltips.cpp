@@ -94,13 +94,8 @@ ToolTips::ToolTips(const QString &text, QWidget *parent):
     interlayout->addWidget(d->textLable, 0, Qt::AlignVCenter);
     layout->addWidget(d->m_interFrame, 0, Qt::AlignVCenter);
 
-    adjustSize();
-
-    m_bodyShadow = new QGraphicsDropShadowEffect(this);
-    m_bodyShadow->setBlurRadius(10.0);
-    m_bodyShadow->setColor(QColor(0, 0, 0, 25));
-    m_bodyShadow->setOffset(0, 2.0);
-//    this->setGraphicsEffect(bodyShadow);
+    // 实际显示时 HintFilter 会调用 adjustSize()。构造阶段无需为每个隐藏
+    // ToolTips 做排版和创建未使用的阴影效果，避免批量创建工具栏时卡顿。
     hide();
 //    d->textLable->hide();
 

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "toolbar.h"
+#include "normalizedfloatingblur.h"
 #include "toolbarhost.h"
 #include "../utils/baseutils.h"
 #include "../utils/saveutils.h"
@@ -52,6 +53,7 @@ ToolBarWidget::ToolBarWidget(ToolBarHost *host, DWidget *parent, bool hideToolBa
     } else {
         blurBackground()->setMaskColor(QColor(0, 0, 0, 76));
     }
+    Dsr::Widgets::installNormalizedFloatingBlur(this);
 
     m_hSeparatorLine = new DLabel(this);
     m_hSeparatorLine->setObjectName("HorSeparatorLine");
@@ -251,14 +253,15 @@ void ToolBarWidget::clearShotToolSelection()
 
 void ToolBarWidget::changeShotToolEvent(const QString &func)
 {
-    if(func.isEmpty() || !m_confirmButton || !m_subTool)
+    if (!m_confirmButton || !m_subTool)
         return;
 
-    qCWarning(dsrApp) << "===============func============================="<< func;
+    qCWarning(dsrApp) << "===============func=============================" << func;
     if (func == "record")
         m_subTool->installTipHint(m_confirmButton, tr("OK (Enter)"));
     else if (func == "shot")
         m_subTool->installTipHint(m_confirmButton, tr("Copy to clipboard (Enter)"));
+    // 空 func 表示再次点击当前工具，必须继续传给宿主以收起二级工具栏。
     m_host->toolChanged(func);
 }
 /*

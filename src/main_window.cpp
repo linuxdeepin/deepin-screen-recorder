@@ -18,6 +18,7 @@
 #include "countdown_tooltip.h"
 #include "constant.h"
 #include "screenshot/export/aiscreenshotfile.h"
+#include "screenshot/core/selectionoverlaygeometry.h"
 #include "utils/tempfile.h"
 #include "utils/configsettings.h"
 #include "utils/shortcut.h"
@@ -599,9 +600,17 @@ void MainWindow::initAttributes()
                 this, &MainWindow::onRoundedSelectionSizeChanged);
         connect(m_roundedCornerWidget, &RoundedCornerWidget::ratioChanged,
                 this, &MainWindow::onRoundedRatioChanged);
-        // 用户拖动圆角/尺寸按钮组后，工具栏需要按新的实际位置重新避让
+        // 用户拖动圆角/尺寸按钮组，或展开/收起属性面板后，工具栏和提示面板需要重新避让
         connect(m_roundedCornerWidget, &RoundedCornerWidget::groupMoved,
-                this, &MainWindow::updateToolBarPos);
+                this, [this] {
+            updateToolBarPos();
+            updateFineAdjustTips();
+        });
+        connect(m_roundedCornerWidget, &RoundedCornerWidget::panelExpandedChanged,
+                this, [this](bool) {
+            updateToolBarPos();
+            updateFineAdjustTips();
+        });
 
         m_sizeTips = new TopTips(this);
         m_sizeTips->setFullScreenRecord(m_isFullScreenRecord);
@@ -2384,6 +2393,7 @@ void MainWindow::onExitScreenCapture()
 {
     qCInfo(dsrApp) << "已超时(3s) 强制退出截图录屏...";
 #ifndef ENABLE_UNIT_TEST
+    ConfigSettings::instance()->flush();
     _exit(0);
 #endif
 }
@@ -3614,21 +3624,23 @@ void MainWindow::updateToolBarPos()
             && !Utils::isTreelandMode
             && recordWidth > 0 && recordHeight > 0;
 
-    // 设计稿 2.3 ③：圆角/尺寸按钮组落在选区右上角内侧时，若截图工具栏也在
-    // 选区内右上角，两者会互相遮挡。按设计稿把工具栏顺移到按钮组下方显示，
-    // 按钮组本身保持设计稿规定的位置不动。
-    // 选区内侧的兜底位置已改为贴选区底边，正常不会再命中这里；此分支用于兜底
-    // 多屏/边界收敛把工具栏又放回选区内顶部的残留场景。
+    // 圆角/尺寸控件（含展开后的属性面板）可能与主工具栏相交。由共享几何函数
+    // 在控件四侧寻找不重叠且尽量位于选区外的位置。
     if (canShowRoundedCorner && m_roundedCornerWidget) {
         // 用户手动拖动过按钮组时，①②③算出来的位置已经不是它的真实位置，
         // 必须用实际底板矩形判断，否则工具栏避让会错位。
-        const QRect groupPlate = m_roundedCornerWidget->isUserMoved()
-                ? m_roundedCornerWidget->currentGroupPlateRect()
-                : m_roundedCornerWidget->groupPlateRect(
-                      QRect(recordX, recordY, recordWidth, recordHeight), m_backgroundRect);
-        if (!groupPlate.isEmpty() && QRect(toolbarPoint, m_toolBar->size()).intersects(groupPlate)) {
-            const int maxToolBarY = m_backgroundRect.y() + m_backgroundRect.height() - m_toolBar->height();
-            toolbarPoint.setY(qMin(groupPlate.bottom() + 1 + TOOLBAR_Y_SPACING, maxToolBarY));
+        const QRect selectionRect(recordX, recordY, recordWidth, recordHeight);
+        const QRect cornerObstacle =
+                m_roundedCornerWidget->occupiedPlateRect(selectionRect, m_backgroundRect);
+        const QRect resolved =
+                Dsr::Screenshot::SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                        QRect(toolbarPoint, m_toolBar->size()),
+                        selectionRect,
+                        cornerObstacle,
+                        m_backgroundRect,
+                        TOOLBAR_Y_SPACING);
+        if (resolved.isValid() && resolved.topLeft() != toolbarPoint) {
+            toolbarPoint = resolved.topLeft();
             m_toolbarLastPoint = toolbarPoint;
         }
     }
@@ -4390,9 +4402,7 @@ void MainWindow::changeShotToolEvent(const QString &func)
             EventLogUtils::get().writeLogs(obj);
         }
         m_currentToolShape = func;
-        //        if (!m_sideBar->isVisible()) {
         updateSideBarPos();
-        //        }
         if (m_isShapesWidgetExist) {
             m_shapesWidget->setCurrentShape(func);
         } else {
@@ -4636,7 +4646,19 @@ void MainWindow::updateFineAdjustTips()
     const QRect blockedRect = (isFirstReleaseButton || isSelecting)
             ? QRect(recordX, recordY, recordWidth, recordHeight)
             : QRect(m_currentCursor, QSize(1, 1));
-    if (tipsRect.intersects(blockedRect)) {
+
+    // 提示面板不能遮挡可操作浮层。短选区下圆角/尺寸按钮组可能移动到左下角，
+    // 与固定的底部提示重叠；此时优先收起提示，保留按钮可操作性。
+    QRect occupiedControls;
+    if (m_toolBar && m_toolBar->isVisible()) {
+        occupiedControls |= m_toolBar->geometry();
+    }
+    if (m_roundedCornerWidget && m_roundedCornerWidget->isVisible()) {
+        occupiedControls |= m_roundedCornerWidget->occupiedPlateRect(
+                QRect(recordX, recordY, recordWidth, recordHeight), m_backgroundRect);
+    }
+    if (tipsRect.intersects(blockedRect)
+            || (!occupiedControls.isEmpty() && tipsRect.intersects(occupiedControls))) {
         m_fineAdjustTips->hide();
         return;
     }
@@ -8514,7 +8536,9 @@ void MainWindow::exitApp()
             manager->cancelCapture();
         }
 
-        // 直接退出，不再调用 destroy()，避免 wl_proxy_get_version 崩溃
+        // 直接退出，不再调用 destroy()，避免 wl_proxy_get_version 崩溃。
+        // _exit 不会触发 aboutToQuit，先把尚未落盘的配置刷掉。
+        ConfigSettings::instance()->flush();
         _exit(0);
     }
 }
@@ -9140,6 +9164,7 @@ void MainWindow::onSourceFailed(uint32_t reason)
 #else
     // 检查 reason 是否为除 selector_busy 以外的值
     if (reason != TREELAND_CAPTURE_CONTEXT_V1_SOURCE_FAILURE_SELECTOR_BUSY) {
+        ConfigSettings::instance()->flush();
         _exit(0);
     }
 #endif
@@ -9231,6 +9256,7 @@ void MainWindow::handleCaptureFinish()
         qApp->exit(-1);
     }
 
+    ConfigSettings::instance()->flush();
     _exit(0);
 #endif
 }

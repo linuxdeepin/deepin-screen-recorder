@@ -6,6 +6,8 @@
 
 #include <QtGlobal>
 
+#include <limits>
+
 namespace Dsr::Screenshot::SelectionOverlayGeometry {
 
 namespace {
@@ -186,6 +188,63 @@ int largestSelectionIntersectionIndex(const QRect &globalSelection,
         }
     }
     return bestIndex;
+}
+
+QRect toolbarRectAvoidingCornerGroup(const QRect &proposedToolbar,
+                                     const QRect &selection,
+                                     const QRect &cornerGroup,
+                                     const QRect &screen,
+                                     int gap)
+{
+    const QRect toolbar = normalizedNonEmpty(proposedToolbar);
+    const QRect group = normalizedNonEmpty(cornerGroup);
+    if (toolbar.isEmpty() || group.isEmpty() || !toolbar.intersects(group))
+        return toolbar;
+    if (screen.isEmpty())
+        return toolbar;
+
+    const QRect bounds = normalizedNonEmpty(screen);
+    const QRect capture = normalizedNonEmpty(selection);
+    const int spacing = qMax(0, gap);
+    const QSize size = toolbar.size();
+
+    // Try all four sides around the rounded-corner group. The old code only
+    // moved the toolbar below the group and clamped it to the screen bottom;
+    // for a short bottom-edge selection that pushed the toolbar back into the
+    // capture area and left it overlapping the group.
+    const QList<QRect> candidates = {
+        QRect(QPoint(toolbar.x(), group.top() - size.height() - spacing), size),
+        QRect(QPoint(toolbar.x(), group.bottom() + 1 + spacing), size),
+        QRect(QPoint(group.left() - size.width() - spacing, toolbar.y()), size),
+        QRect(QPoint(group.right() + 1 + spacing, toolbar.y()), size)
+    };
+
+    const bool preferAbove = !capture.isEmpty() && toolbar.bottom() < capture.top();
+    const bool preferBelow = !capture.isEmpty() && toolbar.top() > capture.bottom();
+
+    constexpr int InsideSelectionPenalty = 1000000;
+    constexpr int OppositeSidePenalty = 100000;
+    int bestScore = std::numeric_limits<int>::max();
+    QRect best;
+    for (const QRect &candidate : candidates) {
+        if (!bounds.contains(candidate) || candidate.intersects(group))
+            continue;
+
+        int score = 0;
+        if (!capture.isEmpty() && candidate.intersects(capture))
+            score += InsideSelectionPenalty;
+        if (preferAbove && candidate.bottom() >= capture.top())
+            score += OppositeSidePenalty;
+        if (preferBelow && candidate.top() <= capture.bottom())
+            score += OppositeSidePenalty;
+        score += qAbs(candidate.x() - toolbar.x())
+                + qAbs(candidate.y() - toolbar.y());
+        if (score < bestScore) {
+            bestScore = score;
+            best = candidate;
+        }
+    }
+    return best.isValid() ? best : toolbar;
 }
 
 } // namespace Dsr::Screenshot::SelectionOverlayGeometry

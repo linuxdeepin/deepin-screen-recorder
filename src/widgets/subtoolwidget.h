@@ -19,6 +19,7 @@ DWIDGET_USE_NAMESPACE
 class MainWindow;
 class ToolBarHost;
 class QTimer;
+class SaveMenuManager;
 class SubToolWidget : public DStackedWidget
 {
     Q_OBJECT
@@ -219,6 +220,7 @@ private:
     ToolButton *m_shotOptionButton = nullptr;
     HintFilter *hintFilter = nullptr;
     SaveButton *m_saveLocalDirButton = nullptr;
+    SaveMenuManager *m_saveMenuManager = nullptr;
     /**
      * @brief AI助手按钮
      */
