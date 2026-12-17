@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Deepin Technology Co., Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -90,6 +90,7 @@ private:
     int m_upCount = 0;
     int m_downCount = 0;
     int m_firstFrameRetryCount = 0;
+    bool m_firstFramePending = true; // 是否仍等待首个有效位移
     bool m_isLastPixmap = false; // 是否是最后一张
 };
 

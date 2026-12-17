@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -21,7 +21,7 @@ public:
         LEFT,
         INSIDE
     };
-    explicit PreviewWidget(const QRect &rect, QWidget *parent = nullptr);
+    explicit PreviewWidget(const QRect &rect, QWidget *parent = nullptr, bool detachForMixedScale = false);
     void paintEvent(QPaintEvent *event) override;
     //更新图片
     void updateImage(const QImage &image);

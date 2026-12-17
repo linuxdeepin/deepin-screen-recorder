@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021 Deepin Technology Co., Ltd.
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -73,7 +73,7 @@ void PixMergeThread::ScrollDwonAddImg(const QPixmap &picture)
 
 void PixMergeThread::addShotImg(const QPixmap &picture, PictureDirection direction)
 {
-    if (m_loopTask == false)
+    if (m_loopTask == false || picture.isNull() || picture.height() <= TEMPLATE_HEIGHT)
         return;
 
     // 计数调试
@@ -113,7 +113,7 @@ void PixMergeThread::run()
             if (mergeImageWork(matImg, pair.second)) {
                 // 更新预览图
                 emit updatePreviewImg(QImage(m_curImg.data, m_curImg.cols, m_curImg.rows,
-                                             static_cast<int>(m_curImg.step), QImage::Format_ARGB32));
+                                             static_cast<int>(m_curImg.step), QImage::Format_ARGB32).copy());
             }
 
         }
@@ -130,6 +130,8 @@ void PixMergeThread::setScrollModel(bool isManualScrollMode)
 void PixMergeThread::clearCurImg()
 {
     m_curImg.release();
+    m_firstFramePending = true;
+    m_firstFrameRetryCount = 0;
 }
 
 //计算时间差
@@ -266,7 +268,7 @@ bool PixMergeThread::splicePictureUp(const cv::Mat &image)
         image.copyTo(cv::Mat(result, cv::Rect(0, 0, image.cols, image.rows)));
         temp1.copyTo(cv::Mat(result, cv::Rect(0, image.rows, temp1.cols, temp1.rows)));
         if (result.rows == m_curImg.rows) {// 拼接前后图片高度不变
-            if (m_MeragerCount == 1) {
+            if (m_firstFramePending) {
                 cv::Mat curImg = m_curImg;//拷贝不影响m_curImg
                 QRect rect = getScrollChangeRectArea(curImg, image);
                 if (rect.width() < 0 || rect.height() < 0) {
@@ -292,11 +294,12 @@ bool PixMergeThread::splicePictureUp(const cv::Mat &image)
         }
         qDebug() << "拼接成功了";
         m_firstFrameRetryCount = 0;
+        m_firstFramePending = false;
         m_downCount = 0;
         m_curImg = result;
         return true;
     } else {
-        if (m_MeragerCount == 1) {
+        if (m_firstFramePending) {
             cv::Mat curImg = m_curImg;
             QRect rect = getScrollChangeRectArea(curImg, image);
             if (rect.width() < 0 || rect.height() < 0) {
@@ -361,7 +364,7 @@ bool PixMergeThread::splicePictureDown(const cv::Mat &image)
     /*查找最大值及位置*/
     cv::Point minLoc, maxLoc;
     minMaxLoc(res, &minVal, &maxVal, &minLoc, &maxLoc);
-    if (!m_isManualScrollModel && m_MeragerCount == 1 && maxVal >= thresholdv && maxLoc.y == 0) {
+    if (!m_isManualScrollModel && m_firstFramePending && maxVal >= thresholdv && maxLoc.y == 0) {
         if (++m_firstFrameRetryCount > FIRST_FRAME_RETRY_LIMIT) {
             qDebug() << "2 自动滚动首帧多次未产生位移";
             emit merageError(Failed);
@@ -382,7 +385,7 @@ bool PixMergeThread::splicePictureDown(const cv::Mat &image)
             cv::Mat curImg = m_curImg;
             QRect rect = getScrollChangeRectArea(curImg, image);
             if (m_isManualScrollModel == false) { //自动滚动时异常处理
-                if (m_MeragerCount == 1) {
+                if (m_firstFramePending) {
                     if (++m_firstFrameRetryCount > FIRST_FRAME_RETRY_LIMIT) {
                         qDebug() << "1 自动滚动首帧多次无有效拼接";
                         if (rect.width() < 0 || rect.height() < 0) {
@@ -425,6 +428,7 @@ bool PixMergeThread::splicePictureDown(const cv::Mat &image)
         }
         qDebug() << "拼接成功了";
         m_firstFrameRetryCount = 0;
+        m_firstFramePending = false;
         m_upCount = 0;
         m_curImg = result;
         return true;
@@ -432,7 +436,7 @@ bool PixMergeThread::splicePictureDown(const cv::Mat &image)
         cv::Mat curImg = m_curImg;//拷贝不影响m_curImg
         QRect rect = getScrollChangeRectArea(curImg, image);
         if (m_isManualScrollModel == false) { //自动滚动异常处理
-            if (m_MeragerCount == 1) {
+            if (m_firstFramePending) {
                 if (rect.width() < 0 || rect.height() < 0) {
                     qDebug() << "2 拼接到重复图片，拼接到低了";
                     emit merageError(ReachBottom);

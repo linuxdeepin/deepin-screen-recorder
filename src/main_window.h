@@ -296,6 +296,7 @@ public:
      *        此时按单一 m_pixelRatio 换算多屏坐标的历史补偿逻辑不成立
      */
     bool isUniformScreenScale() const;
+    qreal previewRatioForRect(const QRect &rect) const;
     QPoint selectionCursorPos() const;
 
     /**
@@ -1111,6 +1112,7 @@ private:
     //预览窗口
 #ifdef OCR_SCROLL_FLAGE_ON
     PreviewWidget *m_previewWidget = nullptr;
+    qreal m_scrollPreviewRatio = 1.0; // 预览所在输出的实际缩放倍率
     /**
      * @brief 滚动截图图像拼接
      */
