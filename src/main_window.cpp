@@ -195,6 +195,18 @@ void MainWindow::initMainWindow()
     m_screenCount = QApplication::desktop()->screenCount();
     QDesktopWidget *desktopwidget = QApplication::desktop();
     connect(desktopwidget, SIGNAL(resized(int)), this, SLOT(onScreenResolutionChanged()));
+    if (Utils::isWaylandMode) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        if (bus.isConnected()) {
+            const QStringList services = {QStringLiteral("com.deepin.SessionManager"),
+                                          QStringLiteral("com.deepin.daemon.Display")};
+            for (const QString &service : services) {
+                bus.connect(service, QStringLiteral("/com/deepin/XSettings"),
+                            QStringLiteral("com.deepin.XSettings"), QStringLiteral("SetScaleFactorDone"),
+                            this, SLOT(onScreenResolutionChanged()));
+            }
+        }
+    }
 
     QList<QScreen *> screenList = qApp->screens();
     int hTotal = 0;
@@ -1324,7 +1336,13 @@ void MainWindow::initScrollShot()
     m_zoomIndicator->hideMagnifier();
 
 #ifdef OCR_SCROLL_FLAGE_ON
+    if (m_initScroll)
+        return;
     if (Utils::isWaylandMode) {
+#ifdef KF5_WAYLAND_FLAGE_ON
+        // 长截图进入时窗口会隐藏/重设属性，先销毁旧的预览子表面，绘制时再按原生帧重建。
+        showNativePreview(false);
+#endif
         if (this->windowHandle()) {
             this->hide();
             this->windowHandle()->setProperty("_d_dwayland_window-type", "");
@@ -1332,8 +1350,6 @@ void MainWindow::initScrollShot()
             this->show();
         }
     }
-    if (m_initScroll)
-        return;
     //定时器，滚动截图模式下每0.5秒减少一次鼠标点击次数
     QTimer *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, [ = ]() {
@@ -1377,7 +1393,7 @@ void MainWindow::initScrollShot()
     m_sizeTips->hide();
 
     m_scrollShotOffsetXY = 2;
-    m_scrollShotOffsetWH = qRound((m_scrollShotOffsetXY + 1) * m_pixelRatio);
+    m_scrollShotOffsetWH = m_scrollShotOffsetXY + 1;
     qDebug() << "m_scrollShotOffsetXY: " << m_scrollShotOffsetXY << "m_scrollShotOffsetWH: " << m_scrollShotOffsetWH;
     //滚动预览开启初始化
     if (m_previewWidget == nullptr) {
@@ -1387,13 +1403,25 @@ void MainWindow::initScrollShot()
             static_cast<int>(recordWidth),
             static_cast<int>(recordHeight)
         };
-        m_previewWidget = new PreviewWidget(previewRecordRect, this);
-        m_previewWidget->setScreenInfo(m_screenWidth, m_pixelRatio);
+        m_scrollPreviewRatio = previewRatioForRect(previewRecordRect);
+        bool mixedScreenScale = false;
+        if (Utils::isWaylandMode && qApp->screens().size() > 1) {
+            const qreal firstFactor = Utils::screenFactor(qApp->screens().first());
+            for (const QScreen *screen : qApp->screens()) {
+                if (!qFuzzyCompare(firstFactor, Utils::screenFactor(screen))) {
+                    mixedScreenScale = true;
+                    break;
+                }
+            }
+        }
+        m_previewWidget = new PreviewWidget(previewRecordRect, this, mixedScreenScale);
+        m_previewWidget->setScreenInfo(m_screenWidth, m_scrollPreviewRatio);
         m_previewWidget->initPreviewWidget();
         //此处只是显示预览框的位置及大小，预览框里面还未添加第一张预览图
         m_previewWidget->show();
         //防止预览区域在捕捉区域内部时，遮挡工具栏及保存按钮
-        m_previewWidget->lower();
+        if (!m_previewWidget->isWindow())
+            m_previewWidget->lower();
     }
     //获取预览框相对于捕捉区域的位置
     m_previewPostion = m_previewWidget->getPreviewPostion();
@@ -1558,6 +1586,19 @@ QPoint MainWindow::getScrollShotTipPosition()
 #endif
 }
 
+// 选区所在输出的实际缩放倍率；跨屏选区使用统一画布倍率
+qreal MainWindow::previewRatioForRect(const QRect &rect) const
+{
+    const QScreen *primary = QGuiApplication::primaryScreen();
+    const QRect virtualGeom = primary ? primary->virtualGeometry() : QRect();
+    for (const QScreen *screen : qApp->screens()) {
+        const QRect screenGeom = screen->geometry().translated(-virtualGeom.topLeft());
+        if (screenGeom.contains(rect))
+            return Utils::screenFactor(screen);
+    }
+    return m_pixelRatio;
+}
+
 //初始化滚动截图时，显示滚动截图中的一些公共部件、例如工具栏、提示、图片大小、第一张预览图
 void MainWindow::showScrollShot()
 {
@@ -1639,10 +1680,10 @@ void MainWindow::showAdjustArea()
 //                       adjustArea.height()
 //                   );
     m_adjustArea = QRect(
-                       static_cast<int>((adjustArea.x() / m_pixelRatio  + recordX)),
-                       static_cast<int>((adjustArea.y() / m_pixelRatio + recordY)),
-                       static_cast<int>(adjustArea.width() / m_pixelRatio),
-                       static_cast<int>(adjustArea.height() / m_pixelRatio)
+                       static_cast<int>((adjustArea.x() / m_scrollPreviewRatio + recordX)),
+                       static_cast<int>((adjustArea.y() / m_scrollPreviewRatio + recordY)),
+                       static_cast<int>(adjustArea.width() / m_scrollPreviewRatio),
+                       static_cast<int>(adjustArea.height() / m_scrollPreviewRatio)
                    );
     update();
 #endif
@@ -1749,7 +1790,7 @@ void MainWindow::showPreviewWidgetImage(QImage img)
     if (m_isSaveScrollShot) {
         return;
     }
-    m_scrollShotSizeTips ->updateTips(QPoint(recordX, recordY), QSize(int(img.width() / m_pixelRatio + 2), int(img.height() / m_pixelRatio + 2)));
+    m_scrollShotSizeTips ->updateTips(QPoint(recordX, recordY), QSize(int(img.width() / m_scrollPreviewRatio + 2), int(img.height() / m_scrollPreviewRatio + 2)));
     m_previewWidget->updateImage(img);
 #endif
 }
@@ -4183,11 +4224,12 @@ void MainWindow::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     // 2D窗管模式下，录屏背景用截图背景。
-    if (status::shot == m_functionType)
+    const bool frozenPreview = status::shot == m_functionType || status::scrollshot == m_functionType;
+    if (frozenPreview)
         m_backgroundPixmap.setDevicePixelRatio(m_pixelRatio);
-    bool paintFrozenBackground = status::shot == m_functionType || !m_hasComposite;
+    bool paintFrozenBackground = frozenPreview || !m_hasComposite;
 #ifdef KF5_WAYLAND_FLAGE_ON
-    if (showNativePreview(status::shot == m_functionType && m_hasComposite))
+    if (showNativePreview(frozenPreview && m_hasComposite))
         paintFrozenBackground = false;
 #endif
     if (paintFrozenBackground) {
@@ -5382,6 +5424,9 @@ void MainWindow::scrollShotMouseClickEvent(int x, int y)
 
     //当前鼠标点击的点
     QPoint mouseClickPoint(x, y);
+    // 实时缩放会话的全局事件坐标是逻辑坐标，下面选区矩形按设备像素比较。
+    if (Utils::isWaylandMode && qgetenv("DDE_WAYLAND_OUTPUT_SCALING") == "1")
+        mouseClickPoint = mapFromGlobal(mouseClickPoint) * m_pixelRatio;
     //滚动拼接提示无法继续截图或调整捕捉区域时，鼠标无法点击文字按钮
     if (m_scrollShotTip != nullptr &&
             m_scrollShotTip->isVisible() &&
@@ -5790,6 +5835,8 @@ void MainWindow::onAdjustCaptureArea()
         //更新预览图的位置及大小
         bool ok;
         QRect previewRecordRect(recordX + m_scrollShotOffsetXY, recordY + m_scrollShotOffsetXY, recordWidth - m_scrollShotOffsetWH, recordHeight - m_scrollShotOffsetWH);
+        m_scrollPreviewRatio = previewRatioForRect(previewRecordRect);
+        m_previewWidget->setScreenInfo(m_screenWidth, m_scrollPreviewRatio);
         m_previewWidget->updatePreviewSize(previewRecordRect);
         m_firstScrollShotImg = m_screenGrabber.grabEntireDesktop(ok, previewRecordRect, m_pixelRatio);
         m_previewWidget->updateImage(m_firstScrollShotImg.toImage());

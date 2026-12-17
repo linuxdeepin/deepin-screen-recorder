@@ -177,6 +177,21 @@ QPixmap ScreenGrabber::grabNativeFramebuffer(bool &ok)
     return callScreenShot2(QStringLiteral("CaptureActiveScreen"), QVariantList(), ok);
 }
 
+// 逻辑屏幕坐标 -> 该输出实际原生帧像素，按两条边分别换算，保留最后一行/列。
+static QRect scaledFrameRect(const QRect &region, const QSize &logicalSize, const QSize &nativeSize)
+{
+    if (region.isEmpty() || logicalSize.isEmpty() || nativeSize.isEmpty()
+            || !QRect(QPoint(), logicalSize).contains(region))
+        return {};
+    const auto edge = [logicalSize, nativeSize](const QPoint &p) {
+        return QPoint(qRound(qreal(p.x()) * nativeSize.width() / logicalSize.width()),
+                      qRound(qreal(p.y()) * nativeSize.height() / logicalSize.height()));
+    };
+    const QPoint start = edge(region.topLeft());
+    const QPoint end = edge(region.bottomRight() + QPoint(1, 1));
+    return QRect(start, QSize(end.x() - start.x(), end.y() - start.y()));
+}
+
 /**
  * @brief 多屏（各屏缩放比可能不同，如内屏 150% + 外屏 100%）时按屏抓取原生分辨率图像，
  *        拼接到统一缩放比为 canvasScale 的画布上：屏幕 i 的内容绘制在该屏逻辑区域
@@ -270,6 +285,33 @@ QPixmap ScreenGrabber::grabEntireDesktop(bool &ok, const QRect &rect, const qrea
                 const QPixmap result = legacyDesktopRegion(grabFullscreenViaKWin(ok), devicePixelRatio, &rect);
                 ok = !result.isNull();
                 return result;
+            }
+            // 选区完整落在单个输出时，直接使用该输出的原生帧裁剪，避免混合倍率下
+            // 被拼到主屏（或统一）倍率画布后放大而丢失清晰度。
+            QRect logicalUnion;
+            for (const QScreen *screen : qApp->screens())
+                logicalUnion = logicalUnion.united(screen->geometry());
+            for (const QScreen *screen : qApp->screens()) {
+                const QRect relativeGeom = screen->geometry().translated(-logicalUnion.topLeft());
+                if (!relativeGeom.contains(rect))
+                    continue;
+                bool screenOk = false;
+                const QPixmap native = callScreenShot2(QStringLiteral("CaptureScreen"),
+                                                       QVariantList{QVariant(screen->name())}, screenOk);
+                if (!screenOk || native.isNull())
+                    break;
+                const QRect pixels = scaledFrameRect(
+                            rect.translated(-relativeGeom.topLeft()), relativeGeom.size(), native.size());
+                if (pixels.isEmpty())
+                    break;
+                const QPixmap result = native.copy(pixels);
+                if (!result.isNull() && result.size() == pixels.size()) {
+                    if (frames)
+                        frames->append(qMakePair(relativeGeom, native));
+                    ok = true;
+                    return result;
+                }
+                break;
             }
             bool multiOk = false;
             const QPixmap canvas = grabNativeDesktop(multiOk, devicePixelRatio, frames);

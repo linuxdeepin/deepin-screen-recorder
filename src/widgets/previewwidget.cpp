@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022-2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -7,12 +7,19 @@
 #include <QApplication>
 #include <QDesktopWidget>
 
-PreviewWidget::PreviewWidget(const QRect &rect, QWidget *parent) : QWidget(parent), m_previewRect(rect)
+PreviewWidget::PreviewWidget(const QRect &rect, QWidget *parent, bool detachForMixedScale) : QWidget(parent), m_previewRect(rect)
 {
     m_recordHeight = rect.height();
     m_recordWidth = rect.width();
     m_recordX = rect.x();
     m_recordY = rect.y();
+    // 跨屏主窗口在混合缩放 Wayland 上只能拿到单一 surface 缩放比，预览若作为子控件
+    // 会被按该倍率栅格化（例如主屏 2.25 被按 1.25 绘制后再放大而模糊）。混合缩放时
+    // 让预览成为独立 Tool 窗口，由合成器按预览所在输出下发分数倍率。
+    if (detachForMixedScale) {
+        setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
+        setAttribute(Qt::WA_ShowWithoutActivating);
+    }
     QRect mainRect = QApplication::desktop()->screen()->geometry();
     m_maxHeight = mainRect.height() * 7 / 10 ; //最大预览高度
     m_maxWidth = mainRect.width() / 4 ; //最大预览宽度
@@ -45,6 +52,7 @@ void PreviewWidget::paintEvent(QPaintEvent *event)
     //paint
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     painter.drawImage(rect(), m_currentPix);
 }
 //设置位置状态
@@ -55,6 +63,8 @@ void PreviewWidget::setPreviewWidgetStatusPos(PostionStatus statusPos)
 //更新图片
 void PreviewWidget::updateImage(const QImage &image)
 {
+    if (image.isNull())
+        return;
     int previewHeight = 0; //预览高度
     int previewWidth = 0; //预览宽度
     int imageHight = int(image.height() / m_screenRatio);
@@ -102,13 +112,11 @@ void PreviewWidget::updateImage(const QImage &image)
     }
     m_previewRect.setWidth(previewWidth);//重新设置预览宽度
     setGeometry(m_previewRect);
-    if (true == unchanged) {//高宽不变,不进行宽高等比缩放
-        m_currentPix = image;
-    } else {
-        QImage tempImage = image.scaled(previewWidth, previewHeight, Qt::
-                                        KeepAspectRatioByExpanding, Qt::SmoothTransformation);//以预览框的宽高等比例缩放
-        m_currentPix = image;
-    }
+    // 保留源图像，由 paintEvent 按窗口当前分数 DPR 栅格化；独立窗口显示后
+    // 才收到 preferred_scale，提前按旧 DPR 缩放会导致首帧模糊且不会自动纠正。
+    m_currentPix = image;
+    m_currentPix.setDevicePixelRatio(1.0);
+    Q_UNUSED(unchanged);
     update();
 }
 
@@ -129,7 +137,7 @@ QRect PreviewWidget::previewGeomtroy()
     } else if (m_recordHeight > m_maxHeight && m_recordWidth <= m_maxWidth) {
         previewHeight = m_maxHeight;
         previewWidth = m_maxHeight * m_recordWidth / m_recordHeight;
-        rt = calculatePreviewPosition(previewWidth, previewWidth);
+        rt = calculatePreviewPosition(previewWidth, previewHeight);
     } else if (m_recordHeight > m_maxHeight && m_recordWidth > m_maxWidth) {
         previewHeight = m_maxWidth * m_recordHeight / m_recordWidth; //假设宽度为最大
         previewWidth = m_maxHeight * m_recordWidth / m_recordHeight;//假设高度为最大
