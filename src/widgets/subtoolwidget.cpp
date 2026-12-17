@@ -128,7 +128,9 @@ void SubToolWidget::initRecordLabel()
     m_cameraButton = new ToolButton();
     m_cameraButton->setObjectName("CameraButton");
     m_cameraButton->setAccessibleName("CameraButton");
-    m_cameraButton->setDisabled(QMediaDevices::videoInputs().isEmpty());
+    // 摄像头可用性由录像模式下的设备监视器异步更新。截图工具栏初始化时
+    // 同步枚举 QMediaDevices 会阻塞几十毫秒，而录屏页在截图模式下不可见。
+    m_cameraButton->setDisabled(true);
     Utils::setAccessibility(m_cameraButton, AC_SUBTOOLWIDGET_CAMERA_BUTTON);
     m_cameraButton->setIconSize(TOOL_ICON_SIZE);
     installTipHint(m_cameraButton, tr("Turn on camera (C)"));
@@ -883,11 +885,16 @@ void SubToolWidget::initShotLabel()
     // m_saveLocalDirButton->setIcon(QIcon::fromTheme("save"));
     Utils::setAccessibility(m_saveLocalDirButton, AC_SUBTOOLWIDGET_SAVETOLOCAL_BUTTON);
     
-    // 创建并设置保存菜单管理器
-    SaveMenuManager *saveMenuManager = new SaveMenuManager(this);
-    m_saveLocalDirButton->setOptionsMenu(saveMenuManager->getMenu());
-    // 连接保存选项改变信号，更新tooltip
-    connect(saveMenuManager, &SaveMenuManager::saveOptionChanged, this, &SubToolWidget::updateSaveButtonTip);
+    // 保存菜单首次展开时再创建：DMenu/QAction 的系统样式初始化会阻塞
+    // 百毫秒左右，不应影响框选结束后主工具栏的首帧。
+    m_saveLocalDirButton->setMenuProvider([this]() -> QMenu * {
+        if (!m_saveMenuManager) {
+            m_saveMenuManager = new SaveMenuManager(this);
+            connect(m_saveMenuManager, &SaveMenuManager::saveOptionChanged,
+                    this, &SubToolWidget::updateSaveButtonTip);
+        }
+        return m_saveMenuManager->getMenu();
+    });
     
     m_shotBtnGroup->addButton(m_saveLocalDirButton);
     // m_saveLocalDirButton->setFixedSize(TOOL_BUTTON_SIZE);
@@ -2204,6 +2211,11 @@ void SubToolWidget::switchContent(QString shapeType)
         this->removeWidget(m_shotSubTool);
         setCurrentWidget(m_recordSubTool);
         m_currentType = shapeType;
+        // 录屏页显示后再做摄像头枚举，避免拖慢截图工具栏首帧。
+        QTimer::singleShot(50, this, [this] {
+            if (m_cameraButton)
+                m_cameraButton->setDisabled(QMediaDevices::videoInputs().isEmpty());
+        });
     } else if (shapeType == "shot") {
         this->addWidget(m_shotSubTool);
         this->removeWidget(m_recordSubTool);

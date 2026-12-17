@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <QStringList>
+
 #include "../../src/widgets/toolbarhost.h"
 
 // Lightweight host used by widget tests. ToolBar, SubToolWidget and SideBar no
@@ -22,7 +24,7 @@ public:
     void save() override {}
     void undo() override {}
     void undoHover(bool) override {}
-    void toolChanged(const QString &) override {}
+    void toolChanged(const QString &tool) override { toolsChanged.append(tool); }
     void optionMenuShown() override {}
     void keyboardToggled(bool) override {}
     void mouseToggled(bool) override {}
@@ -31,6 +33,8 @@ public:
     void toolBarPointRequested() override {}
     void switchToShotUI() override {}
     void switchToRecordUI() override {}
+    QStringList toolsChanged;
+
     QPoint sideBarStartPressPoint() const override { return QPoint(); }
     QPoint toolBarStartPressPoint() const override { return QPoint(); }
     bool moveToolBars(const QPoint &, const QPoint &) override { return true; }

@@ -1255,6 +1255,95 @@ private slots:
                  -1);
     }
 
+    void toolbarAvoidsCornerGroupWithoutEnteringTaskbarSelection()
+    {
+        // BUG-387063: a bottom-edge taskbar selection (1420x65) leaves only
+        // 250 px on each side of the selection, so the 56x103 rounded-corner
+        // group is placed inside the selection and clamped up by the screen
+        // edge. The toolbar must move above the group instead of being pushed
+        // down into the selection where both controls overlap.
+        const QRect screen(0, 0, 1920, 1080);
+        const QRect selection(250, 1014, 1420, 65);
+        const QRect cornerGroup(1604, 971, 56, 103);
+        const QRect proposedToolbar(946, 938, 724, 68);
+
+        // X11 uses TOOLBAR_Y_SPACING == 5.
+        const QRect resolved =
+                SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                        proposedToolbar, selection, cornerGroup, screen, 5);
+
+        QCOMPARE(resolved.size(), proposedToolbar.size());
+        QVERIFY(screen.contains(resolved));
+        QVERIFY(!resolved.intersects(cornerGroup));
+        QVERIFY(!resolved.intersects(selection));
+        QCOMPARE(resolved, QRect(946, 898, 724, 68));
+    }
+
+    void toolbarAvoidsCornerGroupPlacedAboveTaskbarSelection()
+    {
+        const QRect screen(0, 0, 1920, 1080);
+        const QRect selection(250, 1014, 1420, 65);
+        const QRect cornerGroup(1604, 895, 56, 103);
+        const QRect proposedToolbar(946, 938, 724, 68);
+
+        const QRect resolved =
+                SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                        proposedToolbar, selection, cornerGroup, screen, 5);
+
+        QVERIFY(screen.contains(resolved));
+        QVERIFY(!resolved.intersects(cornerGroup));
+        QVERIFY(!resolved.intersects(selection));
+        QCOMPARE(resolved, QRect(875, 938, 724, 68));
+    }
+
+    void toolbarAvoidsExpandedCornerPanelAboveTaskbarSelection()
+    {
+        const QRect screen(0, 0, 1920, 1080);
+        const QRect selection(250, 1014, 1420, 65);
+        const QRect occupiedPanel(1324, 895, 336, 103);
+        const QRect proposedToolbar(946, 938, 724, 68);
+
+        const QRect resolved =
+                SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                        proposedToolbar, selection, occupiedPanel, screen, 5);
+
+        QVERIFY(screen.contains(resolved));
+        QVERIFY(!resolved.intersects(occupiedPanel));
+        QVERIFY(!resolved.intersects(selection));
+        QCOMPARE(resolved, QRect(946, 822, 724, 68));
+    }
+
+    void toolbarAvoidanceKeepsToolbarBelowSelectionWhenSpaceAllows()
+    {
+        const QRect screen(0, 0, 1920, 1080);
+        const QRect selection(250, 400, 1420, 65);
+        const QRect cornerGroup(1604, 410, 56, 103);
+        const QRect proposedToolbar(946, 473, 724, 68);
+
+        const QRect resolved =
+                SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                        proposedToolbar, selection, cornerGroup, screen, 5);
+
+        QVERIFY(screen.contains(resolved));
+        QVERIFY(!resolved.intersects(cornerGroup));
+        QVERIFY(!resolved.intersects(selection));
+        QCOMPARE(resolved, QRect(946, 518, 724, 68));
+    }
+
+    void toolbarAvoidanceLeavesNonOverlappingPlacementUnchanged()
+    {
+        const QRect screen(0, 0, 1920, 1080);
+        const QRect selection(250, 1014, 1420, 65);
+        const QRect cornerGroup(1604, 971, 56, 103);
+        const QRect proposedToolbar(946, 898, 724, 68);
+
+        const QRect resolved =
+                SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                        proposedToolbar, selection, cornerGroup, screen, 5);
+
+        QCOMPARE(resolved, proposedToolbar);
+    }
+
     void exportScalesMixedDprOutputsIntoOneLogicalLayout()
     {
         FrozenFrameSet frames;

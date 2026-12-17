@@ -10,6 +10,8 @@
 #include <QIcon>
 #include <QHBoxLayout>
 
+#include <functional>
+
 class QMenu;
 
 class SaveButton : public ToolButton
@@ -21,6 +23,8 @@ public:
 
     // 设置外部菜单
     void setOptionsMenu(QMenu *menu);
+    // 首次展开下拉菜单时再创建菜单，避免拖慢工具栏首帧。
+    void setMenuProvider(std::function<QMenu *()> provider);
     void setSaveIcon(const QIcon &icon);
     void setListIcon(const QIcon &icon);
 
@@ -45,7 +49,11 @@ private slots:
     void onMenuAboutToHide();
 
 private:
+    QMenu *ensureOptionsMenu();
+
+private:
     QMenu *m_optionsMenu = nullptr;  // 外部传入的菜单
+    std::function<QMenu *()> m_menuProvider;
     QIcon m_saveIcon;
     QIcon m_listIcon;
     

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "sidebar.h"
+#include "normalizedfloatingblur.h"
 #include "toolbarhost.h"
 #include "../utils/configsettings.h"
 #include "../utils.h"
@@ -83,6 +84,7 @@ void SideBarWidget::initSideBarWidget()
         qCDebug(dsrApp) << "Setting blur background mask color for dark theme.";
         blurBackground()->setMaskColor(QColor(0, 0, 0, 76));
     }
+    Dsr::Widgets::installNormalizedFloatingBlur(this);
     //设置侧边栏大小
     //setFixedSize(TOOLBAR_WIDGET_SIZE);
 

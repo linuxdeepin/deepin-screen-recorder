@@ -9,6 +9,7 @@
 #include <QEnterEvent>
 #include <QEvent>
 #include "addr_pri.h"
+#include "../ut_toolbarhost_stub.h"
 #include "../../src/widgets/toolbar.h"
 
 using namespace testing;
@@ -134,4 +135,21 @@ TEST_F(ToolBarCovTest, delegatingAccessorsNullSafe)
     int x = -999;
     EXPECT_NO_FATAL_FAILURE(x = m_bar->getFuncSubToolX(func));
     SUCCEED();
+}
+
+TEST_F(ToolBarCovTest, secondGeometryClickNotifiesHostToCollapseSidebar)
+{
+    TestToolBarHost host;
+    ToolBarWidget widget(&host);
+    ToolButton *geometryButton = widget.findChild<ToolButton *>(QStringLiteral("gio_button"));
+    ASSERT_NE(geometryButton, nullptr);
+
+    geometryButton->click();
+    EXPECT_TRUE(geometryButton->isChecked());
+
+    geometryButton->click();
+    EXPECT_FALSE(geometryButton->isChecked());
+    ASSERT_EQ(host.toolsChanged.size(), 2);
+    EXPECT_EQ(host.toolsChanged.at(0), QStringLiteral("gio"));
+    EXPECT_TRUE(host.toolsChanged.at(1).isEmpty());
 }

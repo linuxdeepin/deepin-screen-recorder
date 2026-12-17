@@ -13,12 +13,102 @@
 #include <QApplication>
 #include <QTemporaryFile>
 #include <QDebug>
+#include <QCoreApplication>
+#include <QMetaObject>
+#include <QMap>
+#include <QThread>
+#include <QTimer>
+
+namespace {
+
+bool sameSettingValue(const QVariant &current, const QVariant &candidate,
+                      const QVariant &defaultValue)
+{
+    if (current == candidate)
+        return true;
+
+    if (defaultValue.typeId() == QMetaType::Int)
+        return current.toInt() == candidate.toInt();
+    if (defaultValue.typeId() == QMetaType::Bool)
+        return current.toBool() == candidate.toBool();
+    return current.toString() == candidate.toString();
+}
+
+} // namespace
+
+class ConfigSettingsWriter final : public QObject
+{
+public:
+    explicit ConfigSettingsWriter(QObject *parent = nullptr)
+        : QObject(parent)
+    {
+    }
+
+    void enqueue(const QString &group, const QString &key, const QVariant &value)
+    {
+        m_pending[group].insert(key, value);
+        if (!m_flushTimer) {
+            m_flushTimer = new QTimer(this);
+            m_flushTimer->setSingleShot(true);
+            m_flushTimer->setInterval(0);
+            connect(m_flushTimer, &QTimer::timeout,
+                    this, &ConfigSettingsWriter::flushPending);
+        }
+        if (!m_flushTimer->isActive())
+            m_flushTimer->start();
+    }
+
+    void flushNow()
+    {
+        if (m_flushTimer)
+            m_flushTimer->stop();
+        flushPending();
+    }
+
+private:
+    void flushPending()
+    {
+        if (m_pending.isEmpty())
+            return;
+
+        const QMap<QString, QMap<QString, QVariant>> pending = m_pending;
+        m_pending.clear();
+
+        if (!m_settings) {
+            m_settings = new QSettings(QStringLiteral("deepin/deepin-screen-recorder"),
+                                       QStringLiteral("deepin-screen-recorder"));
+        }
+
+        for (auto group = pending.cbegin(); group != pending.cend(); ++group) {
+            m_settings->beginGroup(group.key());
+            for (auto key = group.value().cbegin(); key != group.value().cend(); ++key)
+                m_settings->setValue(key.key(), key.value());
+            m_settings->endGroup();
+        }
+        // QSettings::sync() can block for hundreds of milliseconds on some
+        // filesystems. It runs here on the writer thread, never on the UI thread.
+        m_settings->sync();
+    }
+
+    QMap<QString, QMap<QString, QVariant>> m_pending;
+    QSettings *m_settings = nullptr;
+    QTimer *m_flushTimer = nullptr;
+};
 
 ConfigSettings::ConfigSettings(QObject *parent)
     : QObject(parent)
 {
     qCDebug(dsrApp) << "ConfigSettings constructor called.";
     m_settings = new QSettings("deepin/deepin-screen-recorder", "deepin-screen-recorder");
+    loadSettingsCache();
+    m_writerThread = new QThread(this);
+    m_writer = new ConfigSettingsWriter;
+    m_writer->moveToThread(m_writerThread);
+    m_writerThread->start();
+    if (QCoreApplication *app = QCoreApplication::instance()) {
+        connect(app, &QCoreApplication::aboutToQuit, this,
+                &ConfigSettings::flush, Qt::DirectConnection);
+    }
     setValue("effect", "is_blur", false);
     setValue("effect", "is_mosaic", false);
     qCDebug(dsrApp) << "Config file path: " << m_settings->fileName();
@@ -64,6 +154,31 @@ ConfigSettings *ConfigSettings::instance()
     return m_configSettings;
 }
 
+void ConfigSettings::loadSettingsCache()
+{
+    const QStringList groups = m_settings->childGroups();
+    for (const QString &group : groups) {
+        m_settings->beginGroup(group);
+        const QStringList keys = m_settings->childKeys();
+        for (const QString &key : keys) {
+            m_valueCache.insert(group + QLatin1Char('\x1f') + key,
+                                m_settings->value(key));
+            m_knownKeys[group].insert(key);
+        }
+        m_settings->endGroup();
+    }
+
+    // 默认值也放进内存缓存，后续 getValue/setValue 不再在主线程触碰
+    // QSettings 文件，避免后台落盘持有文件锁时阻塞 UI 线程。
+    for (auto group = m_defaultConfig.cbegin(); group != m_defaultConfig.cend(); ++group) {
+        for (auto key = group.value().cbegin(); key != group.value().cend(); ++key) {
+            const QString cacheKey = group.key() + QLatin1Char('\x1f') + key.key();
+            if (!m_valueCache.contains(cacheKey))
+                m_valueCache.insert(cacheKey, key.value());
+        }
+    }
+}
+
 void ConfigSettings::setValue(const QString &group, const QString &key, const QVariant &val)
 {
     qCDebug(dsrApp) << "Setting value for group: " << group << ", key: " << key << ", value: " << val;
@@ -77,11 +192,29 @@ void ConfigSettings::setValue(const QString &group, const QString &key, const QV
         emit shapeConfigChanged(group, key, val.toInt());
     }
 
-    QMutexLocker locker(&m_mutex);
-    m_settings->beginGroup(group);
-    m_settings->setValue(key, val);
-    m_settings->endGroup();
-    m_settings->sync();
+    bool persist = false;
+    {
+        QMutexLocker locker(&m_mutex);
+        const QVariant fallback = m_defaultConfig.value(group).value(key);
+        const QString cacheKey = group + QLatin1Char('\x1f') + key;
+        const auto cached = m_valueCache.constFind(cacheKey);
+        const QVariant current = cached != m_valueCache.cend() ? cached.value() : fallback;
+        const bool stored = m_knownKeys.value(group).contains(key);
+
+        // 初始化界面和切换工具时会重复写回当前配置值。没有变化时不触发
+        // QSettings 落盘，避免当前文件系统上数百毫秒的同步写阻塞 UI。
+        persist = !stored || !sameSettingValue(current, val, fallback);
+        m_valueCache.insert(cacheKey, val);
+        m_knownKeys[group].insert(key);
+    }
+    if (persist && m_writer) {
+        ConfigSettingsWriter *writer = m_writer;
+        QMetaObject::invokeMethod(writer,
+                                  [writer, group, key, val]() {
+                                      writer->enqueue(group, key, val);
+                                  },
+                                  Qt::QueuedConnection);
+    }
 
     if (val.type() == QVariant::Int) {
         qCDebug(dsrApp) << "Config changed. Emitting shapeConfigChanged again.";
@@ -94,17 +227,14 @@ QVariant ConfigSettings::getValue(const QString &group, const QString &key)
 {
     qCDebug(dsrApp) << "Getting value for group: " << group << ", key: " << key;
     QMutexLocker locker(&m_mutex);
-    QVariant value;
-    m_settings->beginGroup(group);
-
-    if (m_settings->contains(key)) {
-        qCDebug(dsrApp) << "Settings contains key. Getting value from settings.";
-        value = m_settings->value(key);
-    } else {
-        qCDebug(dsrApp) << "Settings does not contain key. Getting default value.";
-        value = getDefaultValue(group, key);
+    const QString cacheKey = group + QLatin1Char('\x1f') + key;
+    const auto cached = m_valueCache.constFind(cacheKey);
+    if (cached != m_valueCache.cend()) {
+        qCDebug(dsrApp) << "Settings cache contains key.";
+        return cached.value();
     }
-    m_settings->endGroup();
+
+    const QVariant value = getDefaultValue(group, key);
     qCDebug(dsrApp) << "Returning value: " << value;
     return value;
 }
@@ -127,14 +257,43 @@ QStringList ConfigSettings::keys(const QString &group)
 {
     qCDebug(dsrApp) << "Getting keys for group: " << group;
     QStringList v;
-    m_settings->beginGroup(group);
-    v = m_settings->childKeys();
-    m_settings->endGroup();
+    {
+        QMutexLocker locker(&m_mutex);
+        v = m_knownKeys.value(group).values();
+        v.sort();
+    }
     qCDebug(dsrApp) << "Returning keys: " << v;
     return v;
+}
+
+void ConfigSettings::flush()
+{
+    flushPendingWrites();
+}
+
+void ConfigSettings::flushPendingWrites()
+{
+    if (!m_writer || !m_writerThread || !m_writerThread->isRunning())
+        return;
+    if (QThread::currentThread() == m_writerThread) {
+        m_writer->flushNow();
+        return;
+    }
+    QMetaObject::invokeMethod(m_writer,
+                              [writer = m_writer]() { writer->flushNow(); },
+                              Qt::BlockingQueuedConnection);
 }
 
 ConfigSettings::~ConfigSettings()
 {
     qCDebug(dsrApp) << "ConfigSettings destructor called.";
+    flush();
+    if (m_writerThread) {
+        m_writerThread->quit();
+        m_writerThread->wait();
+    }
+    delete m_writer;
+    m_writer = nullptr;
+    delete m_settings;
+    m_settings = nullptr;
 }

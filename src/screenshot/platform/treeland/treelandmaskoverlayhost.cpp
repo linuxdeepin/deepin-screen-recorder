@@ -1532,9 +1532,15 @@ void TreelandMaskOverlayHost::ensureSelectionWidgets()
             emit selectionRatioChangeRequested(width, height);
         });
         connect(m_roundedCornerWidget, &RoundedCornerWidget::panelExpandedChanged,
-                this, [this](bool) { updateToolBar(); });
+                this, [this](bool) {
+            updateToolBar();
+            updateFineAdjustTips();
+        });
         connect(m_roundedCornerWidget, &RoundedCornerWidget::groupMoved,
-                this, [this] { updateToolBar(); });
+                this, [this] {
+            updateToolBar();
+            updateFineAdjustTips();
+        });
         applyRoundedCornerRadiusToWindows();
         emit roundedCornerRadiusChanged(m_roundedCornerWidget->radius());
         m_roundedCornerWidget->hide();
@@ -1660,19 +1666,36 @@ void TreelandMaskOverlayHost::updateFineAdjustTips()
     m_fineAdjustTips->dockToBottomLeft();
 
     const QRect tipsRect(m_fineAdjustTips->pos(), m_fineAdjustTips->size());
+    const QRect localSelection =
+            m_selection.translated(-owner->output().logicalGeometry.topLeft());
     QRect blockedRect;
     // Match MainWindow::updateFineAdjustTips(): during the first drag the
     // selection is not finalized yet, but the growing selection rectangle
     // must already hide the hint as soon as it reaches the panel.
     const bool selectionDrag = !m_finalized && !m_selection.isEmpty();
     if ((m_hintsSelectionMode || selectionDrag) && !m_selection.isEmpty()) {
-        blockedRect = m_selection.translated(-owner->output().logicalGeometry.topLeft());
+        blockedRect = localSelection;
     } else if (m_globalCursor.x() >= 0 && m_globalCursor.y() >= 0) {
         blockedRect = QRect(m_globalCursor
                                     - owner->output().logicalGeometry.topLeft(),
                             QSize(1, 1));
     }
-    if (tipsRect.intersects(blockedRect)) {
+
+    // The hint panel is low-priority UI and must not cover the toolbar or the
+    // rounded-corner/size controls (which can move near the bottom-left corner
+    // for short taskbar selections).
+    QRect occupiedControls;
+    if (m_toolBar && m_toolBar->isVisible() && m_toolBar->parentWidget() == owner) {
+        occupiedControls |= m_toolBar->geometry();
+    }
+    if (m_roundedCornerWidget && m_roundedCornerWidget->isVisible()
+            && m_roundedCornerWidget->parentWidget() == owner
+            && !m_selection.isEmpty()) {
+        occupiedControls |= m_roundedCornerWidget->occupiedPlateRect(
+                localSelection, owner->rect());
+    }
+    if (tipsRect.intersects(blockedRect)
+            || (!occupiedControls.isEmpty() && tipsRect.intersects(occupiedControls))) {
         m_fineAdjustTips->hide();
         return;
     }
@@ -1807,14 +1830,17 @@ void TreelandMaskOverlayHost::updateToolBar()
                           qMax(ToolBarMargin, active->height() - toolBarSize.height() - ToolBarMargin));
 
         if (m_roundedCornerWidget && m_roundedCornerWidget->isVisible()) {
-            const QRect groupPlate = m_roundedCornerWidget->isUserMoved()
-                    ? m_roundedCornerWidget->currentGroupPlateRect()
-                    : m_roundedCornerWidget->groupPlateRect(localSelection, active->rect());
-            const QRect toolbarRect(QPoint(toolBarX, toolBarY), toolBarSize);
-            if (!groupPlate.isEmpty() && toolbarRect.intersects(groupPlate)) {
-                toolBarY = qMin(groupPlate.bottom() + 1 + ToolBarGap,
-                                qMax(ToolBarMargin,
-                                     active->height() - toolBarSize.height() - ToolBarMargin));
+            const QRect cornerObstacle =
+                    m_roundedCornerWidget->occupiedPlateRect(localSelection, active->rect());
+            const QRect resolved = SelectionOverlayGeometry::toolbarRectAvoidingCornerGroup(
+                    QRect(QPoint(toolBarX, toolBarY), toolBarSize),
+                    localSelection,
+                    cornerObstacle,
+                    active->rect(),
+                    ToolBarGap);
+            if (resolved.isValid()) {
+                toolBarX = resolved.x();
+                toolBarY = resolved.y();
             }
         }
         m_toolBar->showAt(QPoint(toolBarX, toolBarY));

@@ -64,6 +64,17 @@ qint64 selectionIntersectionArea(const QRect &globalSelection,
 int largestSelectionIntersectionIndex(const QRect &globalSelection,
                                       const QList<QRect> &outputGeometries);
 
+// Resolves a screenshot toolbar that would overlap the rounded-corner/size
+// button group. The proposed rectangle is expected in the same coordinate
+// space as the selection, corner group and screen. The result preserves the
+// toolbar size, stays inside the screen when a free candidate exists, avoids
+// the corner group, and prefers remaining outside the capture selection.
+QRect toolbarRectAvoidingCornerGroup(const QRect &proposedToolbar,
+                                     const QRect &selection,
+                                     const QRect &cornerGroup,
+                                     const QRect &screen,
+                                     int gap);
+
 } // namespace Dsr::Screenshot::SelectionOverlayGeometry
 
 #endif // SELECTION_OVERLAY_GEOMETRY_H

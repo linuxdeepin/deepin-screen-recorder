@@ -38,6 +38,7 @@ set(DSR_MAIN_SOURCES
     widgets/shapeswidget.cpp
     widgets/textedit.cpp
     widgets/zoomIndicator.cpp
+    widgets/normalizedfloatingblur.cpp
     widgets/toolbar.cpp
     widgets/toolbarhost.cpp
     widgets/subtoolwidget.cpp
@@ -164,6 +165,7 @@ set(DSR_MAIN_HEADERS
     widgets/textedit.h
     widgets/toptips.h
     widgets/fineadjusttips.h
+    widgets/normalizedfloatingblur.h
     widgets/toolbar.h
     widgets/toolbarhost.h
     widgets/shapeswidget.h
