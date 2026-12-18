@@ -1338,9 +1338,11 @@ void MainWindow::initScrollShot()
 #ifdef OCR_SCROLL_FLAGE_ON
     if (m_initScroll)
         return;
+    //先切换功能类型，避免窗口 hide/show 期间触发的绘制仍按普通截图重建冻结预览
+    m_functionType = status::scrollshot;
     if (Utils::isWaylandMode) {
 #ifdef KF5_WAYLAND_FLAGE_ON
-        // 长截图进入时窗口会隐藏/重设属性，先销毁旧的预览子表面，绘制时再按原生帧重建。
+        // 长截图模式不显示冻结背景，销毁普通截图的预览子表面以实时透出下方滚动内容。
         showNativePreview(false);
 #endif
         if (this->windowHandle()) {
@@ -1361,8 +1363,6 @@ void MainWindow::initScrollShot()
     });
     timer->start(500);
 
-    //设置当前功能类型
-    m_functionType = status::scrollshot;
     m_keyBoardStatus = false;
     m_mouseStatus = false;
     m_repaintMainButton = false;
@@ -4224,12 +4224,11 @@ void MainWindow::paintEvent(QPaintEvent *event)
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     // 2D窗管模式下，录屏背景用截图背景。
-    const bool frozenPreview = status::shot == m_functionType || status::scrollshot == m_functionType;
-    if (frozenPreview)
+    if (status::shot == m_functionType)
         m_backgroundPixmap.setDevicePixelRatio(m_pixelRatio);
-    bool paintFrozenBackground = frozenPreview || !m_hasComposite;
+    bool paintFrozenBackground = status::shot == m_functionType || !m_hasComposite;
 #ifdef KF5_WAYLAND_FLAGE_ON
-    if (showNativePreview(frozenPreview && m_hasComposite))
+    if (showNativePreview(status::shot == m_functionType && m_hasComposite))
         paintFrozenBackground = false;
 #endif
     if (paintFrozenBackground) {

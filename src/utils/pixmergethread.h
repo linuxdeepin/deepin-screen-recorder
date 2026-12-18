@@ -79,6 +79,8 @@ private:
     static const int LONG_IMG_MAX_HEIGHT;
     static const int TEMPLATE_HEIGHT;
     static const int FIRST_FRAME_RETRY_LIMIT;
+    static const int AUTO_UNCHANGED_RETRY_LIMIT;
+    static const int AUTO_MISMATCH_RETRY_LIMIT;
 
     //手动截图状态
     //bool m_successfullySplicedUp = false; //向上拼接成功
@@ -90,6 +92,8 @@ private:
     int m_upCount = 0;
     int m_downCount = 0;
     int m_firstFrameRetryCount = 0;
+    int m_unchangedRetryCount = 0; // 自动滚动连续无位移帧计数
+    int m_mismatchRetryCount = 0; // 自动滚动连续匹配失败帧计数
     bool m_firstFramePending = true; // 是否仍等待首个有效位移
     bool m_isLastPixmap = false; // 是否是最后一张
 };

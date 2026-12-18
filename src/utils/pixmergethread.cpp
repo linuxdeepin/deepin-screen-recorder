@@ -7,10 +7,14 @@
 
 #include <QMutexLocker>
 #include <QDateTime>
+#include <QVector>
+#include <algorithm>
 #include <opencv2/imgproc/types_c.h>
 const int PixMergeThread::LONG_IMG_MAX_HEIGHT = 10000;
 const int PixMergeThread::TEMPLATE_HEIGHT = 50;
 const int PixMergeThread::FIRST_FRAME_RETRY_LIMIT = 3;
+const int PixMergeThread::AUTO_UNCHANGED_RETRY_LIMIT = 3;
+const int PixMergeThread::AUTO_MISMATCH_RETRY_LIMIT = 5;
 
 PixMergeThread::PixMergeThread(QObject *parent) : QThread(parent)
 {
@@ -132,6 +136,8 @@ void PixMergeThread::clearCurImg()
     m_curImg.release();
     m_firstFramePending = true;
     m_firstFrameRetryCount = 0;
+    m_unchangedRetryCount = 0;
+    m_mismatchRetryCount = 0;
 }
 
 //计算时间差
@@ -346,134 +352,192 @@ bool PixMergeThread::splicePictureDown(const cv::Mat &image)
     cv::Mat image1_gray, image2_gray;
     cvtColor(m_curImg, image1_gray, CV_BGR2GRAY);
     cvtColor(image, image2_gray, CV_BGR2GRAY);
-    //imwrite("m_curImg.png",m_curImg);
-    //imwrite("image.png",image);
-    /*
-     * 取图像2的全部行，1到35列作为模板
-     * 这样image1作为原图，temp作为模板图像
-     */
-    cv::Mat temp = image2_gray(cv::Range(0, TEMPLATE_HEIGHT), cv::Range::all());
-    /*结果矩阵图像,大小，数据类型*/
-    cv::Mat res(image1_gray.rows - temp.rows + 1, image2_gray.cols - temp.cols + 1, CV_32FC1);
-    /*模板匹配，采用归一化相关系数匹配*/
-    matchTemplate(image1_gray, temp, res, CV_TM_CCOEFF_NORMED);
-    /*结果矩阵阈值化处理*/
-    threshold(res, res, 0.8, 1, CV_THRESH_TOZERO);
-    double minVal, maxVal, thresholdv = 0.8;
-
-    /*查找最大值及位置*/
-    cv::Point minLoc, maxLoc;
-    minMaxLoc(res, &minVal, &maxVal, &minLoc, &maxLoc);
-    if (!m_isManualScrollModel && m_firstFramePending && maxVal >= thresholdv && maxLoc.y == 0) {
-        if (++m_firstFrameRetryCount > FIRST_FRAME_RETRY_LIMIT) {
-            qDebug() << "2 自动滚动首帧多次未产生位移";
-            emit merageError(Failed);
-        } else {
-            qDebug() << "2 自动滚动首帧未产生位移，等待下一次滚动";
-        }
+    if (image1_gray.rows < TEMPLATE_HEIGHT) {
+        emit merageError(Failed);
         return false;
     }
-    /*图像拼接*/
-    cv::Mat temp1, result;
-    if (maxVal >= thresholdv && maxLoc.y > 0) { //只有度量值大于阈值才认为是匹配
-        result = cv::Mat::zeros(cvSize(m_curImg.cols, maxLoc.y + image.rows), m_curImg.type());
-        temp1 = m_curImg(cv::Rect(0, 0, m_curImg.cols, maxLoc.y));
-        /*将图1的非模板部分和图2拷贝到result*/
-        temp1.copyTo(cv::Mat(result, cv::Rect(0, 0, m_curImg.cols, maxLoc.y)));
-        image.copyTo(cv::Mat(result, cv::Rect(0, maxLoc.y, image.cols, image.rows)));
-        if (result.rows == m_curImg.rows) {// 拼接前后图片高度不变
-            cv::Mat curImg = m_curImg;
-            QRect rect = getScrollChangeRectArea(curImg, image);
-            if (m_isManualScrollModel == false) { //自动滚动时异常处理
+
+    /*
+     * 网页等纯色背景页面中，新帧顶部 TEMPLATE_HEIGHT 行可能正好全是空白，
+     * 零方差模板做归一化相关匹配会得到无意义的 maxVal=1/maxLoc=0，被误判为
+     * 重复帧或拼接失败。先在图像上半部分挑出纹理较丰富的若干候选条带，
+     * 依次匹配，避免模板落空或落在顶部动态内容上导致误判。
+     */
+    const double thresholdv = 0.8;
+    // 仅横向 2x 降采样做模板匹配：保持纵向像素不变以稳定得到整数位移，
+    // 同时降低多候选条带匹配的计算量；多个条带的位移一致才采纳，避免周期性
+    // 文字页面（文档/代码行）单条带匹配出现整行错位。
+    const cv::Size smallSize(qMax(1, image2_gray.cols / 2), image2_gray.rows);
+    cv::Mat small1, small2;
+    cv::resize(image1_gray, small1, cv::Size(qMax(1, image1_gray.cols / 2), image1_gray.rows),
+               0, 0, cv::INTER_AREA);
+    cv::resize(image2_gray, small2, smallSize, 0, 0, cv::INTER_AREA);
+    const int maxBandTop = qMax(0, small2.rows / 2);
+    struct BandCandidate {
+        int y;
+        double stddev;
+    };
+    QVector<BandCandidate> candidates;
+    for (int y = 0; y + TEMPLATE_HEIGHT <= small2.rows && y <= maxBandTop; y += TEMPLATE_HEIGHT / 2) {
+        cv::Scalar mean, stddev;
+        cv::meanStdDev(small2(cv::Range(y, y + TEMPLATE_HEIGHT), cv::Range::all()), mean, stddev);
+        if (stddev[0] >= 2.0) {
+            candidates.append({y, stddev[0]});
+        }
+    }
+    std::sort(candidates.begin(), candidates.end(), [](const BandCandidate &a, const BandCandidate &b) {
+        return a.stddev > b.stddev;
+    });
+
+    struct MatchCandidate {
+        int offset;
+        double score;
+        int bandY;
+        double stddev;
+    };
+    const int maxAttempts = qMin(4, candidates.size());
+    QVector<MatchCandidate> matches;
+    bool consensusFound = false;
+    MatchCandidate consensus{0, 0.0, 0, 0.0};
+    for (int i = 0; i < maxAttempts && !consensusFound; ++i) {
+        const int y = candidates.at(i).y;
+        cv::Mat temp = small2(cv::Range(y, y + TEMPLATE_HEIGHT), cv::Range::all());
+        cv::Mat res(small1.rows - TEMPLATE_HEIGHT + 1, 1, CV_32FC1);
+        matchTemplate(small1, temp, res, CV_TM_CCOEFF_NORMED);
+        double minVal = 0.0, score = 0.0;
+        cv::Point minLoc, maxLoc;
+        minMaxLoc(res, &minVal, &score, &minLoc, &maxLoc);
+        const int offset = maxLoc.y - y;
+        if (score < thresholdv || offset < 0) {
+            continue;
+        }
+        MatchCandidate current{offset, score, y, candidates.at(i).stddev};
+        for (const MatchCandidate &other : matches) {
+            if (qAbs(other.offset - current.offset) <= 2) {
+                consensus = (other.score >= current.score) ? other : current;
+                consensusFound = true;
+                break;
+            }
+        }
+        if (consensusFound) {
+            break;
+        }
+        matches.append(current);
+    }
+
+    bool blankTemplate = candidates.isEmpty();
+    bool matched = false;
+    int bandY = 0;
+    double bestStd = 0.0;
+    double maxVal = 0.0;
+    int scrollOffset = 0;
+    if (consensusFound || !matches.isEmpty()) {
+        const MatchCandidate chosen = consensusFound ? consensus : *std::max_element(
+                matches.cbegin(), matches.cend(),
+                [](const MatchCandidate &a, const MatchCandidate &b) { return a.score < b.score; });
+        matched = true;
+        scrollOffset = chosen.offset;
+        maxVal = chosen.score;
+        bandY = chosen.bandY;
+        bestStd = chosen.stddev;
+    }
+    const bool hasMovement = matched && scrollOffset > 0;
+    qDebug() << "match offset" << scrollOffset << "score" << maxVal << "bandY" << bandY
+             << "templateStd" << bestStd << "blank" << blankTemplate;
+
+    if (!hasMovement) {
+        if (!m_isManualScrollModel) {
+            if (blankTemplate || matched) {
+                // 空白模板或重复帧：等待下一次滚动，连续无位移才认为到底/失败
                 if (m_firstFramePending) {
                     if (++m_firstFrameRetryCount > FIRST_FRAME_RETRY_LIMIT) {
-                        qDebug() << "1 自动滚动首帧多次无有效拼接";
-                        if (rect.width() < 0 || rect.height() < 0) {
-                            emit merageError(Failed);
-                        } else {
-                            m_headHeight = -1;
-                            emit invalidAreaError(InvalidArea, rect);
-                        }
+                        qDebug() << "2 自动滚动首帧多次未产生位移";
+                        emit merageError(Failed);
                     } else {
-                        qDebug() << "1 自动滚动首帧位移过小，等待下一次滚动";
+                        qDebug() << "2 自动滚动首帧未产生位移，等待下一次滚动";
                     }
-                } else {
-                    qDebug() << "======1==拼接到重复图片，拼接到低了=====";
+                } else if (++m_unchangedRetryCount > AUTO_UNCHANGED_RETRY_LIMIT) {
+                    qDebug() << "自动滚动连续无位移，认为滚动到底";
                     emit merageError(ReachBottom);
-                }
-            } else {//手动滚动
-                if (m_MeragerCount == 1) {
-                    if (rect.width() < 0 || rect.height() < 0) {
-                        qDebug() << "1 拼接失败了";
-                        emit merageError(Failed);
-                    } else {
-                        m_headHeight = -1;
-                        qDebug() << "1 无效区域，点击调整捕捉区域";
-                        emit invalidAreaError(InvalidArea, rect); //无效区域，点击调整捕捉区域
-                    }
                 } else {
-                    if (0 <= m_curTimeDiff && m_curTimeDiff < 200) {
-                        qDebug() << "====1====滚动速度过快";
-                        emit merageError(RoollingTooFast);
-                    } /*else {
-                        qDebug() << "2 拼接失败了";
-                        emit merageError(Failed);
-                    }*/
+                    qDebug() << "自动滚动帧无位移，等待下一帧" << m_unchangedRetryCount;
                 }
+                return false;
             }
-            return false;
-        } else if (result.rows < m_curImg.rows) {
-            qDebug() << "===result.rows < m_curImg.rows";
-            return false;
-        }
-        qDebug() << "拼接成功了";
-        m_firstFrameRetryCount = 0;
-        m_firstFramePending = false;
-        m_upCount = 0;
-        m_curImg = result;
-        return true;
-    } else {
-        cv::Mat curImg = m_curImg;//拷贝不影响m_curImg
-        QRect rect = getScrollChangeRectArea(curImg, image);
-        if (m_isManualScrollModel == false) { //自动滚动异常处理
+            if (++m_mismatchRetryCount > AUTO_MISMATCH_RETRY_LIMIT) {
+                qDebug() << "2 自动滚动连续匹配失败";
+                emit merageError(Failed);
+                return false;
+            }
             if (m_firstFramePending) {
+                cv::Mat curImg = m_curImg;
+                QRect rect = getScrollChangeRectArea(curImg, image);
                 if (rect.width() < 0 || rect.height() < 0) {
                     qDebug() << "2 拼接到重复图片，拼接到低了";
                     emit merageError(ReachBottom);
                 } else {
                     m_headHeight = -1;
                     qDebug() << "2 无效区域，点击调整捕捉区域";
-                    emit invalidAreaError(InvalidArea, rect); //无效区域，点击调整捕捉区域
+                    emit invalidAreaError(InvalidArea, rect);
                 }
             } else {
-                qDebug() << "2 拼接失败了";
-                emit merageError(Failed);
+                qDebug() << "2 自动滚动帧匹配失败，等待下一帧" << m_mismatchRetryCount;
             }
-        } else { //手动滚动
-            if (m_MeragerCount == 1) {
-                if (rect.width() < 0 || rect.height() < 0) {
-                    qDebug() << "3 拼接失败了";
-                    emit merageError(Failed);
-                } else {
-                    m_headHeight = -1;
-                    qDebug() << "2 无效区域，点击调整捕捉区域";
-                    emit invalidAreaError(InvalidArea, rect); //无效区域，点击调整捕捉区域
-                }
+            return false;
+        }
+
+        cv::Mat curImg = m_curImg;//拷贝不影响m_curImg
+        QRect rect = getScrollChangeRectArea(curImg, image);
+        if (m_MeragerCount == 1) {
+            if (rect.width() < 0 || rect.height() < 0) {
+                qDebug() << "3 拼接失败了";
+                emit merageError(Failed);
             } else {
-                if (0 <= m_curTimeDiff && m_curTimeDiff < 200) {
-                    qDebug() << "=====2===滚动速度过快";
-                    emit merageError(RoollingTooFast);
-                } else {
-                    if (isOneWay() == true) {
-                        qDebug() << "1-------m_upCount: " << m_upCount << " m_downCount: " << m_downCount;
-                        qDebug() << "4 拼接失败了";
-                        emit merageError(Failed);
-                    }
+                m_headHeight = -1;
+                qDebug() << "2 无效区域，点击调整捕捉区域";
+                emit invalidAreaError(InvalidArea, rect); //无效区域，点击调整捕捉区域
+            }
+        } else {
+            if (0 <= m_curTimeDiff && m_curTimeDiff < 200) {
+                qDebug() << "=====2===滚动速度过快";
+                emit merageError(RoollingTooFast);
+            } else {
+                if (isOneWay() == true) {
+                    qDebug() << "1-------m_upCount: " << m_upCount << " m_downCount: " << m_downCount;
+                    qDebug() << "4 拼接失败了";
+                    emit merageError(Failed);
                 }
             }
         }
         return false;
     }
+
+    /*图像拼接*/
+    cv::Mat temp1, result;
+    result = cv::Mat::zeros(cvSize(m_curImg.cols, scrollOffset + image.rows), m_curImg.type());
+    temp1 = m_curImg(cv::Rect(0, 0, m_curImg.cols, scrollOffset));
+    /*将图1中未被新帧覆盖的部分和新帧拷贝到result*/
+    temp1.copyTo(cv::Mat(result, cv::Rect(0, 0, m_curImg.cols, scrollOffset)));
+    image.copyTo(cv::Mat(result, cv::Rect(0, scrollOffset, image.cols, image.rows)));
+    if (result.rows <= m_curImg.rows) {
+        if (!m_isManualScrollModel) {
+            if (++m_unchangedRetryCount > AUTO_UNCHANGED_RETRY_LIMIT) {
+                qDebug() << "自动滚动连续无新内容，认为滚动到底";
+                emit merageError(ReachBottom);
+            } else {
+                qDebug() << "自动滚动帧无新内容，等待下一帧" << m_unchangedRetryCount;
+            }
+        }
+        return false;
+    }
+    qDebug() << "拼接成功了";
+    m_firstFrameRetryCount = 0;
+    m_unchangedRetryCount = 0;
+    m_mismatchRetryCount = 0;
+    m_firstFramePending = false;
+    m_upCount = 0;
+    m_curImg = result;
+    return true;
 }
 
 //计算可以滚动的区域
