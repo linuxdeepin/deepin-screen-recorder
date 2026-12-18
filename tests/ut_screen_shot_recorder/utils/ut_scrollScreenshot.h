@@ -6,6 +6,7 @@
 #pragma once
 #include <gtest/gtest.h>
 #include <QTest>
+#include <QSignalSpy>
 #include "stub.h"
 #include "addr_pri.h"
 
@@ -139,4 +140,40 @@ TEST_F(ScrollScreenshotTest, addLastPixmapRunsClean)
     pix.fill(Qt::blue);
     m_ScrollScreenshot->setScrollModel(false);
     EXPECT_NO_FATAL_FAILURE(m_ScrollScreenshot->addLastPixmap(pix));
+}
+
+// =========================================================================
+// BUG 386097 — 信号转发回归测试
+// 验证 PixMergeThread::merageError → ScrollScreenshot::merageImgState →
+// ScrollScreenshot::merageError 转发链在类型安全连接下正常工作
+// =========================================================================
+TEST_F(ScrollScreenshotTest, merageErrorSignalForwardingTypeSafe)
+{
+    PixMergeThread *m_PixMerageThread = access_private_field::ScrollScreenshotm_PixMerageThread(*m_ScrollScreenshot);
+
+    // 用 QSignalSpy 监听 ScrollScreenshot 自身的 merageError 信号
+    QSignalSpy spy(m_ScrollScreenshot, &ScrollScreenshot::merageError);
+
+    // 发射 PixMergeThread::merageError(Failed)，应通过类型安全连接转发到
+    // ScrollScreenshot::merageImgState，再发射 ScrollScreenshot::merageError
+    emit m_PixMerageThread->merageError(PixMergeThread::MergeErrorValue::Failed);
+    QEventLoop loop;
+    QTimer::singleShot(50, &loop, &QEventLoop::quit);
+    loop.exec();
+
+    ASSERT_EQ(spy.count(), 1) << "ScrollScreenshot::merageError should fire once";
+    QList<QVariant> args = spy.takeFirst();
+    EXPECT_EQ(args.at(0).toInt(), static_cast<int>(PixMergeThread::MergeErrorValue::Failed))
+        << "Forwarded signal should carry the same Failed value";
+
+    // 同样验证 MaxHeight 转发
+    emit m_PixMerageThread->merageError(PixMergeThread::MergeErrorValue::MaxHeight);
+    QEventLoop loop2;
+    QTimer::singleShot(50, &loop2, &QEventLoop::quit);
+    loop2.exec();
+
+    ASSERT_EQ(spy.count(), 1) << "ScrollScreenshot::merageError should fire once for MaxHeight";
+    args = spy.takeFirst();
+    EXPECT_EQ(args.at(0).toInt(), static_cast<int>(PixMergeThread::MergeErrorValue::MaxHeight))
+        << "Forwarded signal should carry the same MaxHeight value";
 }

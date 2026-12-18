@@ -71,9 +71,9 @@ ScrollScreenshot::ScrollScreenshot(QObject *parent)
     m_PixMerageThread = new PixMergeThread(this);
     connect(m_PixMerageThread, SIGNAL(updatePreviewImg(QImage)), this, SIGNAL(updatePreviewImg(QImage)));
     connect(m_PixMerageThread,
-            SIGNAL(merageError(PixMergeThread::MergeErrorValue)),
+            &PixMergeThread::merageError,
             this,
-            SLOT(merageImgState(PixMergeThread::MergeErrorValue)));
+            &ScrollScreenshot::merageImgState);
     connect(m_PixMerageThread, &PixMergeThread::invalidAreaError, this, &ScrollScreenshot::merageInvalidArea);
 #ifndef ENABLE_UNIT_TEST
     if (Utils::isWaylandMode) {
