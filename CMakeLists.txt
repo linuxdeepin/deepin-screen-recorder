@@ -49,6 +49,13 @@ find_package(Qt6 REQUIRED COMPONENTS
     OpenGLWidgets
     WaylandClient
 )
+
+# Qt 6.10 起，私有模块目标(如 Qt6::WaylandClientPrivate)拆分为独立的 CMake 包，不再随主模块自动创建，需显式查找；
+# 更早版本该目标由 Qt6WaylandClientTargets.cmake 自动创建，无需额外处理。
+# 本工程仅支持 Qt6，直接以 Qt6_VERSION 做版本判断(与上方 6.2 下限检查一致)
+if (Qt6_VERSION VERSION_GREATER_EQUAL 6.10)
+    find_package(Qt6 REQUIRED COMPONENTS WaylandClientPrivate)
+endif()
 # qt6_add_lrelease (used for translations) is available since Qt 6.2.
 if(Qt6_VERSION VERSION_LESS 6.2)
     message(FATAL_ERROR "Qt 6.2 or newer is required, found ${Qt6_VERSION}")
