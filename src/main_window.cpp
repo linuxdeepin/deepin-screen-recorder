@@ -1888,7 +1888,7 @@ void MainWindow::fullScreenshot()
     if (Utils::isWaylandMode) {
         exitApp();
     } else {
-        QTimer::singleShot(10, [ = ] {
+        QTimer::singleShot(500, [ = ] {
             exitApp();
         });
     }
@@ -2014,7 +2014,7 @@ void MainWindow::topWindow()
     save2Clipboard(screenShotPix);
     sendNotify(m_saveIndex, m_saveFileName, r);
 
-    QTimer::singleShot(10, [ = ] {
+    QTimer::singleShot(500, [ = ] {
         exitApp();
     });
 }
@@ -3614,7 +3614,7 @@ void MainWindow::saveScreenShot()
     if (Utils::isWaylandMode) {
         exitApp();
     } else {
-        QTimer::singleShot(10, [ = ] {
+        QTimer::singleShot(500, [ = ] {
             exitApp();
         });
     }
