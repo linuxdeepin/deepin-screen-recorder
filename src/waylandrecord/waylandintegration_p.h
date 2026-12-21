@@ -12,6 +12,8 @@
 #include <QObject>
 #include <QMap>
 #include <QImage>
+#include <QVector>
+#include <QFuture>
 #include <gbm.h>
 #include <epoxy/egl.h>
 #include <epoxy/gl.h>
@@ -211,6 +213,7 @@ private:
      * @brief initScreenFrameBuffer 初始化屏幕数据数组
      */
     void initScreenFrameBuffer();
+    void resizeScreenContainers(int newCount);
     /**
      * @brief appendRemoteBuffer 在线程中拷贝远程buffer（remoteaccess传过来的屏幕buffer）的数据
      */
@@ -315,20 +318,21 @@ private:
     //双屏情况
     QVector<QPair<QRect, QImage>> m_ScreenDateBuf;
     QVector<QPair<QRect, QImage>> m_curNewImageScreen;
-    //hw双屏
-    unsigned char *m_firstScreenData = nullptr;
-    unsigned char *m_secondScreenData = nullptr;
-
-    //第一次拷贝数据的时候需要开辟内存空间
-    bool m_isExistFirstScreenData = false;
-    bool m_isExistSecondScreenData = false;
-    FrameData m_ScreenDateBufFrames[2];
-    FrameData m_curNewImageScreenFrames[2];
+    //hw多屏
+    QVector<unsigned char *> m_screenData;
+    QVector<bool> m_isExistScreenData;
+    QVector<FrameData> m_ScreenDateBufFrames;
+    QVector<FrameData> m_curNewImageScreenFrames;
 
     /**
      * @brief m_lastScreenData 上一帧数据
      */
-    FrameData m_lastScreenDatas[2];
+    QVector<FrameData> m_lastScreenDatas;
+
+    /**
+     * @brief m_screenBufEverReceived tracks which screens have ever produced a remote buffer
+     */
+    QVector<bool> m_screenBufEverReceived;
 
     RecordingLayout m_recordingLayout;
     int m_outputFrameCounts[2] = {};
@@ -350,15 +354,17 @@ private:
      * @brief m_isAppendRemoteBuffer 拷贝远程buffer（remoteaccess传过来的屏幕buffer）的线程是否继续执行
      */
     bool m_isAppendRemoteBuffer = false;
+
+    QFuture<void> m_appendRemoteBufferFuture;
     /**
      * @brief m_currentScreenRect 当前屏幕的大小
      */
-    QRect m_currentScreenRects[2];
+    QVector<QRect> m_currentScreenRects;
 
     /**
      * @brief m_currentScreenBuf 当前屏幕的远程buffer（remoteaccess传过来的屏幕buffer）
      */
-    KWayland::Client::RemoteBuffer * m_currentScreenBufs[2];
+    QVector<KWayland::Client::RemoteBuffer *> m_currentScreenBufs;
 
     /**
      * @brief m_isScreenExtension 当前屏幕模式是否是扩展模式
