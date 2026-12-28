@@ -634,7 +634,7 @@ markera området som ska spelas in</translation>
         <location filename="../src/widgets/subtoolwidget.cpp" line="781"/>
         <location filename="../src/widgets/subtoolwidget.cpp" line="1087"/>
         <source>Set a path on save</source>
-        <translation>Ange en sökväg när du sparar</translation>
+        <translation>Välj sökväg vid sparning</translation>
     </message>
     <message>
         <location filename="../src/pin_screenshots/ui/subtoolwidget.cpp" line="109"/>
@@ -699,7 +699,7 @@ markera området som ska spelas in</translation>
         <location filename="../src/widgets/subtoolwidget.cpp" line="784"/>
         <location filename="../src/widgets/subtoolwidget.cpp" line="1090"/>
         <source>Change the path on save</source>
-        <translation>Ändra sökvägen när du sparar</translation>
+        <translation>Ändra sökvägen vid sparning</translation>
     </message>
     <message>
         <location filename="../src/widgets/subtoolwidget.cpp" line="208"/>
