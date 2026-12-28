@@ -273,7 +273,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/screenshot.cpp" line="48"/>
         <source>Screen Capture will start in %1 seconds</source>
-        <translation>Skärmbildstagning kommer att starta om %1 sekunder</translation>
+        <translation>Skärmbildsverktyget startar om %1 sekunder</translation>
     </message>
 </context>
 <context>
@@ -281,7 +281,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="55"/>
         <source>Get help.</source>
-        <translation>Hämta hjälp.</translation>
+        <translation>Visa hjälp.</translation>
     </message>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="63"/>
@@ -311,7 +311,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="302"/>
         <source>Slow down the scrolling speed</source>
-        <translation>Sänk scrollhastigheten</translation>
+        <translation>Sänk rullhastigheten</translation>
     </message>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="318"/>
@@ -495,7 +495,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="59"/>
         <source>Increase height down</source>
-        <translation>Öka höjden neråt</translation>
+        <translation>Öka höjden nedåt</translation>
     </message>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="60"/>
@@ -515,7 +515,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="63"/>
         <source>Decrease height down</source>
-        <translation>Minska höjden neråt</translation>
+        <translation>Minska höjden nedåt</translation>
     </message>
     <message>
         <location filename="../src/utils/shortcut.cpp" line="64"/>
@@ -582,7 +582,7 @@ Håll ned Shift för att rita en rät linje</translation>
     <message>
         <location filename="../src/widgets/shottoolwidget.cpp" line="141"/>
         <source>Adjust blur strength (Scroll to adjust it)</source>
-        <translation>Justera oskärpan (rulla för att justera)</translation>
+        <translation>Justera oskärpans styrka (rulla för att justera)</translation>
     </message>
     <message>
         <location filename="../src/widgets/shottoolwidget.cpp" line="156"/>
@@ -848,14 +848,14 @@ Håll ner Shift för att rita en cirkel</translation>
         <source>Line (L)
 Press and hold Shift to draw a vertical or horizontal line</source>
         <translation>Linje (L)
-Håll ner Shift för att rita en vertikal eller horisontell linje</translation>
+Håll ned Shift för att rita en lodrät eller vågrät linje</translation>
     </message>
     <message>
         <location filename="../src/widgets/subtoolwidget.cpp" line="536"/>
         <source>Arrow (X)
 Press and hold Shift to draw a vertical or horizontal arrow</source>
         <translation>Pil (X)
-Håll ner Shift för att rita en vertikal eller horisontell pil</translation>
+Håll ned Shift för att rita en lodrät eller vågrät pil</translation>
     </message>
     <message>
         <location filename="../src/widgets/subtoolwidget.cpp" line="546"/>
@@ -875,7 +875,7 @@ Håll ner Shift för att rita en vertikal eller horisontell pil</translation>
     <message>
         <location filename="../src/widgets/subtoolwidget.cpp" line="582"/>
         <source>Scrollshot (Alt+I）</source>
-        <translation>Scrollshot (Alt+I)</translation>
+        <translation>Rullskärmbild (Alt+I)</translation>
     </message>
     <message>
         <location filename="../src/widgets/subtoolwidget.cpp" line="600"/>
