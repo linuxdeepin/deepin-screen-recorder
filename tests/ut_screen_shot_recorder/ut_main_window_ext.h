@@ -8,6 +8,7 @@
 #include <QVBoxLayout>
 #include <QFileInfo>
 #include <QByteArray>
+#include <QFileDialog>
 #include <QStringList>
 #include <QVariantMap>
 #include <QtDBus/QDBusMessage>
@@ -37,6 +38,12 @@ public:
     static qreal devicePixelRatio_stub() { return 1; }
     static int width_stub() { return 1920; }
     static int height_stub() { return 1080; }
+    // fullScreenshot/topWindow → saveAction：默认 save_ways=Ask 分支会弹模态保存
+    // 对话框，offscreen 无输入事件时嵌套事件循环永不返回 → 用例 hang。桩掉对话框，
+    // 返回空串模拟"用户取消"（同 ut_main_window_cov2.h 的做法）。
+    static QString ext_saveDialog_stub(QWidget *, const QString &, const QString &,
+                                       const QString &, QString *, QFileDialog::Options)
+    { return QString(); }
 
     void SetUp() override
     {
@@ -45,6 +52,7 @@ public:
         stub.set(ADDR(QScreen, devicePixelRatio), devicePixelRatio_stub);
         stub.set(ADDR(QWidget, width), width_stub);
         stub.set(ADDR(QWidget, height), height_stub);
+        stub.set(ADDR(QFileDialog, getSaveFileName), ext_saveDialog_stub);
         m_w = new MainWindow;
         m_w->initAttributes();
         m_w->initResource();
