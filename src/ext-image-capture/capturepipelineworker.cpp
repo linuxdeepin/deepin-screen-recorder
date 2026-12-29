@@ -21,8 +21,11 @@
 #include <cerrno>
 #include <climits>
 #include <cstring>
+#include <limits>
 
 namespace {
+
+constexpr int kMaxLinearGpuFailures = 3;
 
 bool fail(QString *error, const QString &message)
 {
@@ -203,6 +206,7 @@ void CapturePipelineWorker::releaseGbmDevices()
             ::close(it->fd);
     }
     m_gbmDevices.clear();
+    m_linearReads.clear();
 }
 
 struct gbm_device *CapturePipelineWorker::gbmDeviceForPath(const QString &devicePath,
@@ -257,6 +261,29 @@ DmaFrameGpuConverter *CapturePipelineWorker::gpuConverterForPath(const QString &
     return it->gpuConverter;
 }
 
+bool CapturePipelineWorker::LinearReadState::useGpu() const
+{
+    if (gpuFailures >= kMaxLinearGpuFailures)
+        return false;
+    if (!gpuReady)
+        return true;
+    if (cpuCost < 0)
+        return false;
+    return gpuCost < 0 || gpuCost <= cpuCost;
+}
+
+bool CapturePipelineWorker::convertDmaOnGpu(const DmaFrameSourcePtr &source,
+                                            QByteArray *result, QString *error)
+{
+    DmaFrameGpuConverter *converter = gpuConverterForPath(source->devicePath, error);
+    if (!converter)
+        return false;
+    return converter->convertToRgba(source->fd, source->width, source->height,
+                                    source->stride, source->offset, source->format,
+                                    source->modifier, result, error)
+            && !result->isEmpty();
+}
+
 QByteArray CapturePipelineWorker::convertDma(const DmaFrameSourcePtr &source,
                                              QString *error, qint64 *elapsedMs)
 {
@@ -285,8 +312,42 @@ QByteArray CapturePipelineWorker::convertDma(const DmaFrameSourcePtr &source,
         return {};
     }
 
+    const bool linear = source->modifier == DRM_FORMAT_MOD_LINEAR;
+    const double pixels = static_cast<double>(source->width) * source->height;
+    // The CPU mapping of a LINEAR buffer is uncached on some GPUs (Mesa asahi)
+    // and then far slower than glReadPixels.
+    LinearReadState linearRead = linear ? m_linearReads.value(source->devicePath)
+                                        : LinearReadState();
+    QString gpuError;
+    bool gpuTried = false;
+    if (linear && linearRead.useGpu()) {
+        gpuTried = true;
+        QByteArray result;
+        if (convertDmaOnGpu(source, &result, &gpuError)) {
+            if (linearRead.gpuReady && linearRead.gpuCost < 0) {
+                linearRead.gpuCost = timer.nsecsElapsed() / pixels;
+                qCInfo(dsrApp) << "CapturePipelineWorker: LINEAR DMA-BUF read cost on"
+                               << source->devicePath << "in ns per pixel: GPU"
+                               << linearRead.gpuCost << "CPU" << linearRead.cpuCost;
+            }
+            linearRead.gpuReady = true;
+            linearRead.gpuFailures = 0;
+            m_linearReads.insert(source->devicePath, linearRead);
+            if (elapsedMs)
+                *elapsedMs = timer.elapsed();
+            return result;
+        }
+        ++linearRead.gpuFailures;
+        m_linearReads.insert(source->devicePath, linearRead);
+        qCWarning(dsrApp) << "CapturePipelineWorker: GPU read-back of LINEAR DMA-BUF failed on"
+                          << source->devicePath << "- reading through the CPU mapping:"
+                          << gpuError;
+    }
+
     QString cpuError;
-    if (source->modifier == DRM_FORMAT_MOD_LINEAR) {
+    if (linear) {
+        QElapsedTimer cpuTimer;
+        cpuTimer.start();
         gbm_device *device = gbmDeviceForPath(source->devicePath, &cpuError);
         if (device) {
             gbm_import_fd_modifier_data import{};
@@ -321,18 +382,21 @@ QByteArray CapturePipelineWorker::convertDma(const DmaFrameSourcePtr &source,
                     for (int y = 0; y < outHeight; ++y) {
                         const char *srcRow = src + static_cast<qint64>(y) * mapStride;
                         char *dstRow = dst + static_cast<qint64>(y) * outStride;
+                        // Loading single pixels from an uncached mapping is
+                        // several times slower than copying the row first.
+                        std::memcpy(dstRow, srcRow, outStride);
                         if (isBgrxMemoryFormat(source->format)) {
-                            const uint32_t *srcPixels =
-                                    reinterpret_cast<const uint32_t *>(srcRow);
                             uint32_t *dstPixels = reinterpret_cast<uint32_t *>(dstRow);
                             for (int x = 0; x < source->width; ++x)
-                                dstPixels[x] = swapRedBlue(srcPixels[x]);
-                        } else {
-                            std::memcpy(dstRow, srcRow, outStride);
+                                dstPixels[x] = swapRedBlue(dstPixels[x]);
                         }
                     }
                     gbm_bo_unmap(bo, mapHandle);
                     gbm_bo_destroy(bo);
+                    if (linearRead.cpuCost < 0) {
+                        linearRead.cpuCost = cpuTimer.nsecsElapsed() / pixels;
+                        m_linearReads.insert(source->devicePath, linearRead);
+                    }
                     if (elapsedMs)
                         *elapsedMs = timer.elapsed();
                     return result;
@@ -351,14 +415,14 @@ QByteArray CapturePipelineWorker::convertDma(const DmaFrameSourcePtr &source,
 
     // 非 LINEAR 或 CPU 快速路径不可用时，统一交给 EGL 解 tile/modifier，
     // 再由 glReadPixels 输出紧密 RGBA。数据仍通过 DMA-BUF 传入。
-    QString gpuError;
-    DmaFrameGpuConverter *converter = gpuConverterForPath(source->devicePath, &gpuError);
-    if (converter) {
+    if (!gpuTried) {
+        if (linear) {
+            // The mapping cannot be used, so it must not win the comparison.
+            linearRead.cpuCost = std::numeric_limits<double>::infinity();
+            m_linearReads.insert(source->devicePath, linearRead);
+        }
         QByteArray result;
-        if (converter->convertToRgba(source->fd, source->width, source->height,
-                                     source->stride, source->offset, source->format,
-                                     source->modifier, &result, &gpuError)
-                && !result.isEmpty()) {
+        if (convertDmaOnGpu(source, &result, &gpuError)) {
             if (elapsedMs)
                 *elapsedMs = timer.elapsed();
             return result;

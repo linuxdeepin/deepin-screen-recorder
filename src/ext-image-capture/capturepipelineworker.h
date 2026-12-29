@@ -148,6 +148,8 @@ private:
     void ensureCompositor();
     struct gbm_device *gbmDeviceForPath(const QString &devicePath, QString *error);
     DmaFrameGpuConverter *gpuConverterForPath(const QString &devicePath, QString *error);
+    bool convertDmaOnGpu(const DmaFrameSourcePtr &source, QByteArray *result,
+                         QString *error);
     QByteArray convertDma(const DmaFrameSourcePtr &source, QString *error,
                           qint64 *elapsedMs);
     QByteArray convertShm(const ShmFrameSourcePtr &source, QString *error);
@@ -157,6 +159,17 @@ private:
     quint64 m_activeRoundId = 0;
     QElapsedTimer m_roundTimer;
     QHash<QString, GbmDeviceEntry> m_gbmDevices;
+    // How to read LINEAR buffers of a DRM node: the GPU and the CPU mapping
+    // are both timed once, and the faster one is used from then on.
+    struct LinearReadState
+    {
+        bool useGpu() const;
+        int gpuFailures = 0; // in a row
+        bool gpuReady = false; // the first read also sets the converter up
+        double gpuCost = -1; // ns per pixel, < 0: not measured
+        double cpuCost = -1;
+    };
+    QHash<QString, LinearReadState> m_linearReads;
 };
 
 Q_DECLARE_METATYPE(DmaFrameSourcePtr)
