@@ -11,6 +11,7 @@
 #include <QPaintEvent>
 #include <QPixmap>
 #include <QImage>
+#include <QFileDialog>
 #include <QVBoxLayout>
 #include <QByteArray>
 #include <QPainter>
@@ -69,6 +70,13 @@ public:
     static bool cov4_isComp_stub() { return true; }
     static void cov4_quit_stub() {}
     static bool cov4_isRoot_stub() { return true; }
+    // saveFlows → saveScreenShot/saveScreenShotToFile → saveAction：默认
+    // save_ways=Ask 分支会弹模态保存对话框，offscreen 无输入事件时嵌套事件
+    // 循环永不返回 → 用例 hang。桩掉对话框，返回空串模拟"用户取消"
+    // （同 ut_main_window_cov2.h 的做法）。
+    static QString cov4_saveDialog_stub(QWidget *, const QString &, const QString &,
+                                        const QString &, QString *, QFileDialog::Options)
+    { return QString(); }
 
     void SetUp() override
     {
@@ -77,6 +85,7 @@ public:
         stub.set(ADDR(QWidget, width), cov4_width_stub);
         stub.set(ADDR(QWidget, height), cov4_height_stub);
         stub.set(ADDR(Utils, passInputEvent), cov4_passInput_stub);
+        stub.set(ADDR(QFileDialog, getSaveFileName), cov4_saveDialog_stub);
         m_w = new MainWindow;
         m_w->initAttributes();
         m_w->initResource();
