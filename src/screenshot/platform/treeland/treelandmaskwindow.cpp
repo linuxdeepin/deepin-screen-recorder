@@ -11,6 +11,7 @@
 
 #include <QAbstractSpinBox>
 #include <QApplication>
+#include <QBackingStore>
 #include <QCloseEvent>
 #include <QDebug>
 #include <QGuiApplication>
@@ -18,6 +19,7 @@
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QMouseEvent>
+#include <QPaintEngine>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPlainTextEdit>
@@ -27,8 +29,10 @@
 #include <QVector>
 #include <QWindow>
 #include <QtMath>
+#include <QtGui/private/qpaintengine_p.h>
 #include <QtWaylandClient/private/qwaylanddisplay_p.h>
 #include <QtWaylandClient/private/qwaylandwindow_p.h>
+#include <qpa/qplatformbackingstore.h>
 #include <wayland-client-protocol.h>
 
 struct xdg_toplevel;
@@ -65,6 +69,28 @@ QScreen *screenForOutput(const OutputDescriptor &output)
             return screen;
     }
     return QGuiApplication::primaryScreen();
+}
+
+// The blurred panels on the mask read the backing store from their paint events,
+// see paintBackground(). On Wayland that makes QtWayland complete the back buffer
+// with the previous frame, which it cannot do in the middle of a paint event: it
+// crashes if a painter is active, and otherwise the copy is cut off by the system
+// clip of the widget being painted, while the buffer is marked as complete.
+// Complete the buffer once, without the clip, before any child paints. The later
+// reads find nothing left to copy.
+void completeBackBuffer(QWidget *window)
+{
+    QBackingStore *store = window->backingStore();
+    if (!store || !store->handle() || !store->paintDevice())
+        return;
+    QPaintEngine *engine = store->paintDevice()->paintEngine();
+    if (!engine || engine->isActive())
+        return;
+
+    const QRegion clip = QPaintEnginePrivate::get(engine)->baseSystemClip;
+    engine->setSystemClip(QRegion());
+    store->handle()->toImage();
+    engine->setSystemClip(clip);
 }
 
 } // namespace
@@ -340,6 +366,8 @@ void TreelandMaskWindow::drawSelectionFrame(QPainter &painter,
 void TreelandMaskWindow::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
+
+    completeBackBuffer(this);
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
