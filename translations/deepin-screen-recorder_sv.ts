@@ -66,7 +66,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/main_window.cpp" line="928"/>
         <source>As the window effect is disabled during the process, the recording has to be stopped</source>
-        <translation>Fönstereffekten är inaktiverad under processen, så inspelningen måste stoppas.</translation>
+        <translation>Fönstereffekten är inaktiverad under processen, så inspelningen måste stoppas</translation>
     </message>
     <message>
         <location filename="../src/main_window.cpp" line="3395"/>
