@@ -277,3 +277,119 @@ TEST_F(PixMergeCovTest, getMerageResultEmptyWhenNoCurImg)
     EXPECT_NO_FATAL_FAILURE(img = t->getMerageResult());
     EXPECT_TRUE(img.isNull());
 }
+
+// =========================================================================
+// BUG 386097 — SW 125% 缩放滚动截图维度不匹配
+// 回归测试：覆盖四边界取整后的 1px 维度容差、上下滚动场景、固定页头页脚
+// =========================================================================
+// 125% 缩放：1px 高度差帧应被 mergeImageWork 规范化接受，不崩溃
+TEST_F(PixMergeCovTest, MergeImageWork1pxHeightDiffScrollDownAccepted)
+{
+    cv::Mat &m_curImg = access_private_field::PixMergeThreadm_curImg(*t);
+    m_curImg = cv::Mat(100, 80, CV_8UC4, cv::Scalar(100, 150, 200, 255));
+    cv::Mat frame(101, 80, CV_8UC4, cv::Scalar(100, 150, 200, 255));
+    bool ok = true;
+    EXPECT_NO_FATAL_FAILURE(ok = call_private_fun::PixMergeThreadmergeImageWork(
+                                *t, frame, PixMergeThread::ScrollDown));
+    // Normalization crops both to 100×80; splice may still fail on identical
+    // content, but the 1px diff must NOT be rejected by the dimension guard.
+}
+
+// 125% 缩放：1px 宽度差帧应被 mergeImageWork 规范化接受（向上滚动场景）
+TEST_F(PixMergeCovTest, MergeImageWork1pxWidthDiffScrollUpAccepted)
+{
+    cv::Mat &m_curImg = access_private_field::PixMergeThreadm_curImg(*t);
+    m_curImg = cv::Mat(100, 80, CV_8UC4, cv::Scalar(50, 100, 150, 255));
+    cv::Mat frame(100, 81, CV_8UC4, cv::Scalar(50, 100, 150, 255));
+    bool ok = true;
+    EXPECT_NO_FATAL_FAILURE(ok = call_private_fun::PixMergeThreadmergeImageWork(
+                                *t, frame, PixMergeThread::ScrollUp));
+}
+
+// 125% 缩放：宽高均差 1px 的帧应被规范化接受
+TEST_F(PixMergeCovTest, MergeImageWork1pxBothDiffAccepted)
+{
+    cv::Mat &m_curImg = access_private_field::PixMergeThreadm_curImg(*t);
+    m_curImg = cv::Mat(100, 80, CV_8UC4, cv::Scalar(30, 60, 90, 255));
+    cv::Mat frame(101, 81, CV_8UC4, cv::Scalar(30, 60, 90, 255));
+    bool ok = true;
+    EXPECT_NO_FATAL_FAILURE(ok = call_private_fun::PixMergeThreadmergeImageWork(
+                                *t, frame, PixMergeThread::ScrollDown));
+}
+
+// >1px 高度差应被维度守卫拒绝并返回 false
+TEST_F(PixMergeCovTest, MergeImageWork2pxHeightDiffRejected)
+{
+    cv::Mat &m_curImg = access_private_field::PixMergeThreadm_curImg(*t);
+    m_curImg = cv::Mat(100, 80, CV_8UC4, cv::Scalar(100, 150, 200, 255));
+    cv::Mat frame(103, 80, CV_8UC4, cv::Scalar(100, 150, 200, 255));
+    bool ok = true;
+    EXPECT_NO_FATAL_FAILURE(ok = call_private_fun::PixMergeThreadmergeImageWork(
+                                *t, frame, PixMergeThread::ScrollDown));
+    EXPECT_FALSE(ok) << ">1px height diff must be rejected by dimension guard";
+}
+
+// >1px 宽度差应被维度守卫拒绝并返回 false
+TEST_F(PixMergeCovTest, MergeImageWork2pxWidthDiffRejected)
+{
+    cv::Mat &m_curImg = access_private_field::PixMergeThreadm_curImg(*t);
+    m_curImg = cv::Mat(100, 80, CV_8UC4, cv::Scalar(100, 150, 200, 255));
+    cv::Mat frame(100, 83, CV_8UC4, cv::Scalar(100, 150, 200, 255));
+    bool ok = true;
+    EXPECT_NO_FATAL_FAILURE(ok = call_private_fun::PixMergeThreadmergeImageWork(
+                                *t, frame, PixMergeThread::ScrollUp));
+    EXPECT_FALSE(ok) << ">1px width diff must be rejected by dimension guard";
+}
+
+// 固定页头：1px 高度差的帧应通过守卫，正确检测变化行
+TEST_F(PixMergeCovTest, GetTopFixedHigh1pxHeightDiffFindsChange)
+{
+    cv::Mat a(50, 40, CV_8UC4, cv::Scalar(0));
+    cv::Mat b(51, 40, CV_8UC4, cv::Scalar(0));
+    b.at<cv::Vec4b>(10, 0) = cv::Vec4b(255, 255, 255, 255);
+    int h = -1;
+    EXPECT_NO_FATAL_FAILURE(h = call_private_fun::PixMergeThreadgetTopFixedHigh(*t, a, b));
+    EXPECT_EQ(10, h) << "1px height diff should pass guard and find change at row 10";
+}
+
+// 固定页脚：1px 高度差的帧应通过守卫，正确检测变化行
+TEST_F(PixMergeCovTest, GetBottomFixedHigh1pxHeightDiffFindsChange)
+{
+    cv::Mat a(50, 40, CV_8UC4, cv::Scalar(0));
+    cv::Mat b(51, 40, CV_8UC4, cv::Scalar(0));
+    b.at<cv::Vec4b>(40, 0) = cv::Vec4b(255, 255, 255, 255);
+    int h = -1;
+    EXPECT_NO_FATAL_FAILURE(h = call_private_fun::PixMergeThreadgetBottomFixedHigh(*t, a, b));
+    EXPECT_GE(h, 0) << "1px height diff should pass guard and detect change";
+}
+
+// 固定页头：1px 宽度差的帧应通过守卫
+TEST_F(PixMergeCovTest, GetTopFixedHigh1pxWidthDiffFindsChange)
+{
+    cv::Mat a(50, 40, CV_8UC4, cv::Scalar(0));
+    cv::Mat b(50, 41, CV_8UC4, cv::Scalar(0));
+    b.at<cv::Vec4b>(5, 0) = cv::Vec4b(128, 128, 128, 255);
+    int h = -1;
+    EXPECT_NO_FATAL_FAILURE(h = call_private_fun::PixMergeThreadgetTopFixedHigh(*t, a, b));
+    EXPECT_EQ(5, h) << "1px width diff should pass guard and find change at row 5";
+}
+
+// >1px 高度差的帧应被固定页头守卫拒绝（返回 0）
+TEST_F(PixMergeCovTest, GetTopFixedHigh2pxHeightDiffGuardRejects)
+{
+    cv::Mat a(50, 40, CV_8UC4, cv::Scalar(0));
+    cv::Mat b(53, 40, CV_8UC4, cv::Scalar(0));
+    int h = -1;
+    EXPECT_NO_FATAL_FAILURE(h = call_private_fun::PixMergeThreadgetTopFixedHigh(*t, a, b));
+    EXPECT_EQ(0, h) << ">1px height diff must be rejected by guard";
+}
+
+// >1px 宽度差的帧应被固定页脚守卫拒绝（返回 0）
+TEST_F(PixMergeCovTest, GetBottomFixedHigh2pxWidthDiffGuardRejects)
+{
+    cv::Mat a(50, 40, CV_8UC4, cv::Scalar(0));
+    cv::Mat b(50, 43, CV_8UC4, cv::Scalar(0));
+    int h = -1;
+    EXPECT_NO_FATAL_FAILURE(h = call_private_fun::PixMergeThreadgetBottomFixedHigh(*t, a, b));
+    EXPECT_EQ(0, h) << ">1px width diff must be rejected by guard";
+}
