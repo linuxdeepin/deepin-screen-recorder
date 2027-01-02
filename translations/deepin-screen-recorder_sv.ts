@@ -66,7 +66,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/main_window.cpp" line="928"/>
         <source>As the window effect is disabled during the process, the recording has to be stopped</source>
-        <translation>Fönstereffekten är inaktiverad under processen, så inspelningen måste stoppas</translation>
+        <translation>Fönstereffekten är avstängd under processen, så inspelningen måste stoppas</translation>
     </message>
     <message>
         <location filename="../src/main_window.cpp" line="3395"/>
@@ -109,7 +109,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
         <location filename="../src/main_window.cpp" line="3453"/>
         <location filename="../src/pin_screenshots/mainwindow.cpp" line="654"/>
         <source>Screenshot finished</source>
-        <translation>Skärmbild klar</translation>
+        <translation>Skärmbilden är klar</translation>
     </message>
     <message>
         <location filename="../src/main_window.cpp" line="3483"/>
@@ -260,7 +260,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/record_process.cpp" line="793"/>
         <source>Recording finished</source>
-        <translation>Inspelning klar</translation>
+        <translation>Inspelningen är klar</translation>
     </message>
     <message>
         <location filename="../src/record_process.cpp" line="794"/>
@@ -291,7 +291,7 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="225"/>
         <source>Scroll your mouse wheel or click to take a scrolling screenshot</source>
-        <translation>Rulla på mushjulet eller klicka för att ta en rullskärmbild</translation>
+        <translation>Rulla med mushjulet eller klicka för att ta en rullskärmbild</translation>
     </message>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="243"/>
@@ -301,12 +301,12 @@ eller tryck på kortkommandot igen för att stoppa inspelningen</translation>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="266"/>
         <source>Reached the bottom of the scroll area</source>
-        <translation>Nådde rullområdets nederkant</translation>
+        <translation>Rullområdet har nått sin nederkant</translation>
     </message>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="284"/>
         <source>Reached the maximum length</source>
-        <translation>Nådde maximal längd</translation>
+        <translation>Maximal längd har nåtts</translation>
     </message>
     <message>
         <location filename="../src/widgets/scrollshottip.cpp" line="302"/>
